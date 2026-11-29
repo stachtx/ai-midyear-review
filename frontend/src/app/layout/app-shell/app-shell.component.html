@@ -1,0 +1,44 @@
+
+<mat-toolbar>
+  <span>AI Performance Review</span>
+
+  <span class="spacer"></span>
+
+  <a mat-button routerLink="/login">
+    Login
+  </a>
+</mat-toolbar>
+
+<mat-sidenav-container class="shell">
+  <mat-sidenav mode="side" opened>
+    <mat-nav-list>
+      <a mat-list-item routerLink="/manager"
+         routerLinkActive="active"
+         [routerLinkActiveOptions]="{ exact: true }">
+        Manager Dashboard
+      </a>
+
+      <a mat-list-item routerLink="/manager/forms/new"
+         routerLinkActive="active">
+        Create Form
+      </a>
+
+      <a mat-list-item routerLink="/employee"
+         routerLinkActive="active"
+         [routerLinkActiveOptions]="{ exact: true }">
+        Employee Dashboard
+      </a>
+
+      <a mat-list-item routerLink="/employee/feedback-requests"
+         routerLinkActive="active">
+        Feedback Requests
+      </a>
+    </mat-nav-list>
+  </mat-sidenav>
+
+  <mat-sidenav-content>
+    <main class="content">
+      <router-outlet />
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>

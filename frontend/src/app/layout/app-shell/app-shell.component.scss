@@ -1,0 +1,23 @@
+
+.spacer {
+  flex: 1;
+}
+
+.shell {
+  height: calc(100vh - 64px);
+}
+
+mat-sidenav {
+  width: 250px;
+  padding: 12px;
+}
+
+.content {
+  padding: 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.active {
+  font-weight: 600;
+}
