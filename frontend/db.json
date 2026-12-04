@@ -1,0 +1,54 @@
+{
+  "templates": [
+    {
+      "id": "7Bs_5VYC2kw",
+      "name": "ddssds",
+      "description": "sdsd",
+      "formType": "peer_feedback",
+      "status": "draft",
+      "version": 1,
+      "questions": [
+        {
+          "id": "a4cad8e4-afc7-4662-bcdb-24bb44348772",
+          "title": "sdsd",
+          "required": true,
+          "respondents": [
+            "peer"
+          ],
+          "questionType": "rating",
+          "ratingScale": {
+            "min": 1,
+            "max": 5
+          }
+        },
+        {
+          "id": "1d563391-0da5-4af0-8944-ed9f6de29d7f",
+          "title": "sdsd",
+          "required": true,
+          "respondents": [
+            "peer"
+          ],
+          "questionType": "single-choice",
+          "options": [
+            "aaa",
+            "asa"
+          ]
+        },
+        {
+          "id": "8e868da5-1937-4a28-9ba4-b8d86bc926e8",
+          "title": "sdsds",
+          "required": true,
+          "respondents": [
+            "peer"
+          ],
+          "questionType": "text"
+        }
+      ],
+      "createdById": "mock-manager-1",
+      "createdAt": "2026-12-04T13:49:22.867Z",
+      "updatedAt": "2026-12-04T13:49:22.867Z"
+    }
+  ],
+  "responses": [],
+  "$schema": "./node_modules/json-server/schema.json"
+}

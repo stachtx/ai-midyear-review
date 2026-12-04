@@ -1,0 +1,33 @@
+<h1>Form Templates</h1>
+
+<a routerLink="/manager/forms/new">
+  Create New Template
+</a>
+
+@for (template of templates(); track template.id) {
+  <article>
+    <h2>{{ template.name }}</h2>
+
+    <p>{{ template.description }}</p>
+    <p>Type: {{ template.formType }}</p>
+    <p>Status: {{ template.status }}</p>
+    <p>Questions: {{ template.questions.length }}</p>
+
+    <div class="template-actions">
+      <a [routerLink]="['/forms', template.id, 'fill']">
+        Fill Form
+      </a>
+
+      @if (template.status !== 'archived') {
+        <button
+          type="button"
+          (click)="archiveTemplate(template.id)"
+        >
+          Archive
+        </button>
+      }
+    </div>
+  </article>
+} @empty {
+  <p>No templates created yet.</p>
+}

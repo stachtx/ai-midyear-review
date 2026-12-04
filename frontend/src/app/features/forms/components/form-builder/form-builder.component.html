@@ -1,1 +1,71 @@
-<p>form-builder works!</p>
+<h1>Create Review Template</h1>
+
+<form [formGroup]="reviewForm" (ngSubmit)="saveTemplate()">
+  <label for="name">Template name</label>
+  <input id="name" type="text" formControlName="name" />
+
+  <label for="description">Description</label>
+  <textarea id="description" formControlName="description"></textarea>
+
+  <label for="formType">Form type</label>
+  <select id="formType" formControlName="formType">
+    <option value="performance_review">Performance Review</option>
+    <option value="peer_feedback">Peer Feedback</option>
+  </select>
+  <div formArrayName="questions">
+    @for (question of questions.controls; track question; let i = $index) {
+      <div [formGroupName]="i">
+        <label [for]="'question-' + i">Question {{ i + 1 }}</label>
+
+        <input
+          [id]="'question-' + i"
+          formControlName="title"
+        />
+        <label [for]="'question-type-' + i">Question type</label>
+
+        <select [id]="'question-type-' + i" formControlName="questionType">
+          <option value="text">Text</option>
+          <option value="rating">Rating 1–5</option>
+          <option value="single-choice">Single Choice</option>
+        </select>
+        <label>
+          <input type="checkbox" formControlName="required" />
+          Required
+        </label>
+        <fieldset>
+          <legend>Who should answer?</legend>
+
+          <label>
+            <input type="checkbox" formControlName="manager" />
+            Manager
+          </label>
+
+          <label>
+            <input type="checkbox" formControlName="reviewee" />
+            Reviewee
+          </label>
+        </fieldset>
+        @if (question.controls.questionType.value === 'single-choice') {
+          <label [for]="'options-' + i">
+            Answer options (one per line)
+          </label>
+
+          <textarea
+            [id]="'options-' + i"
+            formControlName="optionsText"
+            placeholder="Option 1&#10;Option 2&#10;Option 3"
+          ></textarea>
+        }
+        <button type="button" (click)="removeQuestion(i)">
+          Remove
+        </button>
+      </div>
+    }
+    <button type="button" (click)="addQuestion()">
+      Add Question
+    </button>
+  </div>
+  <button type="submit" [disabled]="reviewForm.invalid">
+    Save Template
+  </button>
+</form>

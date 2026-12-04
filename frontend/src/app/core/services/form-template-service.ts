@@ -1,17 +1,23 @@
-import { Service, signal } from '@angular/core';
+import { inject, Service, signal } from '@angular/core';
 import { FormTemplate } from '../models/review-form.model';
+import { HttpClient } from '@angular/common/http';
+import { Observable, tap } from 'rxjs';
 
 @Service()
 export class FormTemplateService {
   private readonly _templates = signal<FormTemplate[]>([]);
   readonly templates = this._templates.asReadonly();
 
-  addTemplate(template: FormTemplate) {
-    this._templates.update((value) => [...value, template]);
+  private readonly http = inject(HttpClient);
+
+  private readonly apiUrl = 'http://localhost:3000/templates';
+
+  addTemplate(template: FormTemplate): Observable<FormTemplate> {
+    return this.http.post<FormTemplate>(this.apiUrl, template);
   }
 
-  getTemplateById(id: string): FormTemplate | undefined {
-    return this._templates().find((template) => template.id === id);
+  getTemplateByIdFromApi(id: string): Observable<FormTemplate> {
+    return this.http.get<FormTemplate>(`${this.apiUrl}/${id}`);
   }
 
   updateTemplateById(id: string, template: FormTemplate): void {
@@ -20,11 +26,24 @@ export class FormTemplateService {
     );
   }
 
-  archiveTemplate(id: string): void {
-    this._templates.update((value) =>
-      value.map((template) =>
-        template.id === id ? { ...template, status: 'archived' } : template,
-      ),
+  archiveTemplate(id: string): Observable<FormTemplate> {
+    return this.http.patch<FormTemplate>(`${this.apiUrl}/${id}`, { status: 'archived' }).pipe(
+      tap((updatedTemplate) => {
+        this._templates.update((templates) =>
+          templates.map((template) => (template.id === id ? updatedTemplate : template)),
+        );
+      }),
     );
+  }
+
+  loadTemplates(): void {
+    this.http.get<FormTemplate[]>(this.apiUrl).subscribe({
+      next: (templates) => {
+        this._templates.set(templates);
+      },
+      error: (error) => {
+        console.error('Failed to load templates', error);
+      },
+    });
   }
 }
