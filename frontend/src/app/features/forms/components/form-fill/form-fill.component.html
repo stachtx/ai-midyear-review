@@ -1,9 +1,12 @@
 
 <main class="review-page">
-  @if (template; as form) {
+  @if (template(); as form) {
     <header class="page-header">
       <div>
-        <span class="eyebrow">PERFORMANCE REVIEW</span>
+        <span class="eyebrow">
+          {{ form.formType === 'peer_feedback' ? 'PEER FEEDBACK' : 'PERFORMANCE REVIEW' }}
+        </span>
+
         <h1>{{ form.name }}</h1>
 
         @if (form.description) {
@@ -16,88 +19,120 @@
       </span>
     </header>
 
-    <section class="questions">
-      @for (question of form.questions; track question.id; let i = $index) {
-        <article class="question-card">
-          <div class="question-heading">
-            <span class="question-number">{{ i + 1 }}</span>
+    <form [formGroup]="reviewForm">
+      <section class="questions" formGroupName="answers">
+        @for (question of form.questions; track question.id; let i = $index) {
+          <article class="question-card">
+            <div class="question-heading">
+              <span class="question-number">{{ i + 1 }}</span>
 
-            <div>
-              <h2>
-                {{ question.title }}
-                @if (question.required) {
-                  <span class="required-mark" aria-label="Required">*</span>
+              <div>
+                <h2 [id]="'question-title-' + question.id">
+                  {{ question.title }}
+
+                  @if (question.required) {
+                    <span class="required-mark" aria-label="Required">*</span>
+                  }
+                </h2>
+
+                @if (question.description) {
+                  <p>{{ question.description }}</p>
                 }
-              </h2>
-
-              @if (question.description) {
-                <p>{{ question.description }}</p>
-              }
+              </div>
             </div>
+
+            @switch (question.questionType) {
+              @case ('text') {
+                <textarea
+                  class="text-answer"
+                  rows="4"
+                  [formControlName]="question.id"
+                  [attr.aria-labelledby]="'question-title-' + question.id"
+                  placeholder="Write your answer..."
+                ></textarea>
+              }
+
+              @case ('rating') {
+                <div
+                  class="rating-options"
+                  role="group"
+                  [attr.aria-labelledby]="'question-title-' + question.id"
+                >
+                  @for (value of [1, 2, 3, 4, 5]; track value) {
+                    <label>
+                      <input
+                        type="radio"
+                        [name]="question.id"
+                        [formControlName]="question.id"
+                        [value]="value"
+                      />
+                      <span>{{ value }}</span>
+                    </label>
+                  }
+                </div>
+
+                <div class="rating-labels">
+                  <span>{{ question.ratingScale.minLabel || 'Low' }}</span>
+                  <span>{{ question.ratingScale.maxLabel || 'High' }}</span>
+                </div>
+              }
+
+              @case ('single-choice') {
+                <div
+                  class="choice-options"
+                  role="group"
+                  [attr.aria-labelledby]="'question-title-' + question.id"
+                >
+                  @for (option of question.options; track $index) {
+                    <label>
+                      <input
+                        type="radio"
+                        [name]="question.id"
+                        [formControlName]="question.id"
+                        [value]="option"
+                      />
+                      <span>{{ option }}</span>
+                    </label>
+                  }
+                </div>
+              }
+            }
+
+            @if (
+              answers.controls[question.id]?.invalid &&
+              answers.controls[question.id]?.touched
+              ) {
+              <p class="validation-error" role="alert">
+                This question is required.
+              </p>
+            }
+          </article>
+        } @empty {
+          <div class="empty-state">
+            This template has no questions.
           </div>
+        }
+      </section>
 
-          @switch (question.questionType) {
-            @case ('text') {
-              <textarea
-                class="text-answer"
-                rows="4"
-                placeholder="Write your answer..."
-                disabled
-              ></textarea>
-            }
+      <footer class="form-actions">
+        <span>
+          <span class="required-mark">*</span>
+          Required question
+        </span>
 
-            @case ('rating') {
-              <div class="rating-options">
-                @for (value of [1, 2, 3, 4, 5]; track value) {
-                  <label>
-                    <input
-                      type="radio"
-                      [name]="'rating-' + question.id"
-                      [value]="value"
-                      disabled
-                    />
-                    <span>{{ value }}</span>
-                  </label>
-                }
-              </div>
-            }
-
-            @case ('single-choice') {
-              <div class="choice-options">
-                @for (option of question.options; track $index) {
-                  <label>
-                    <input
-                      type="radio"
-                      [name]="'choice-' + question.id"
-                      [value]="option"
-                      disabled
-                    />
-                    <span>{{ option }}</span>
-                  </label>
-                }
-              </div>
-            }
-          }
-        </article>
-      } @empty {
-        <div class="empty-state">This template has no questions.</div>
-      }
-    </section>
-
-    <footer class="form-actions">
-      <span><span class="required-mark">*</span> Required question</span>
-
-      <div class="action-buttons">
-        <button type="button" class="btn-secondary" disabled>
-          Save Draft
-        </button>
-        <button type="button" class="btn-primary" disabled>
-          Submit Review
-        </button>
-      </div>
-    </footer>
+        <div class="action-buttons">
+          <button
+            type="button"
+            class="btn-primary"
+            (click)="submitReview()"
+          >
+            Submit Review
+          </button>
+        </div>
+      </footer>
+    </form>
   } @else {
-    <section class="empty-state">
+    <section class="empty-state" aria-live="polite">
       <h1>Loading template...</h1>
     </section>
   }

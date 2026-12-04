@@ -70,6 +70,13 @@ export type FormTemplateSnapshot = Pick<
   'name' | 'description' | 'formType' | 'version' | 'questions'
 >;
 
+export interface FormSubmission {
+  id: string;
+  templateId: string;
+  answers: FormAnswer[];
+  submittedAt: string;
+}
+
 export type AssignmentStatus = 'draft' | 'published' | 'in_progress' | 'completed' | 'cancelled';
 
 export interface ReviewAssignment {
