@@ -12,7 +12,8 @@
 .page-header,
 .reviews-list,
 .empty-state,
-.notice {
+.notice,
+.dashboard-summary {
   max-width: 1120px;
   margin-left: auto;
   margin-right: auto;
@@ -46,9 +47,19 @@
   }
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
 .primary-button,
 .secondary-button,
-.text-button {
+.text-button,
+.logout-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -107,9 +118,155 @@
 
 .primary-button:disabled,
 .secondary-button:disabled,
-.text-button:disabled {
+.text-button:disabled,
+.logout-button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+
+.logout-button {
+  color: #475569;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+
+  &:hover:not(:disabled) {
+    background: #f1f5f9;
+    color: #0f172a;
+    border-color: #94a3b8;
+  }
+}
+
+.dashboard-summary {
+  margin-bottom: 26px;
+}
+
+.summary-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 16px;
+
+  h2 {
+    margin: 4px 0 5px;
+    font-size: 21px;
+    letter-spacing: -0.02em;
+  }
+
+  p {
+    margin: 0;
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+}
+
+.section-eyebrow {
+  color: #2563eb;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.manager-identity {
+  padding: 8px 12px;
+  border: 1px solid #dbeafe;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.summary-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid #e2e8f0;
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 3px 18px rgba(15, 23, 42, 0.025);
+
+  &--completed {
+    border-color: #bbf7d0;
+    background: #f7fef9;
+
+    .summary-value {
+      color: #15803d;
+    }
+  }
+}
+
+.summary-label {
+  color: #475569;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.summary-value {
+  margin: 13px 0 9px;
+  color: #0f172a;
+  font-size: clamp(29px, 3vw, 37px);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-detail {
+  color: #94a3b8;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.completion-overview {
+  margin-top: 16px;
+  padding: 19px 22px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #fff;
+
+  p {
+    margin: 8px 0 0;
+    color: #94a3b8;
+    font-size: 11px;
+  }
+}
+
+.completion-copy {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 11px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+
+  strong {
+    color: #1d4ed8;
+  }
+}
+
+.completion-track {
+  height: 9px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e2e8f0;
+}
+
+.completion-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: #2563eb;
+  transition: width 0.2s ease;
 }
 
 .notice {
@@ -402,10 +559,21 @@
   }
 }
 
+@media (max-width: 900px) {
+  .summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 700px) {
   .page-header {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .header-actions {
+    justify-content: flex-start;
+    width: 100%;
   }
 
   .review-header {
@@ -431,6 +599,26 @@
 @media (max-width: 420px) {
   .reviews-page {
     padding: 16px 12px;
+  }
+
+  .header-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .summary-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .header-actions a,
+  .header-actions button {
+    width: 100%;
+    box-sizing: border-box;
   }
 
   .review-meta {
@@ -460,6 +648,8 @@
   .primary-button,
   .secondary-button,
   .text-button,
+  .logout-button,
+  .completion-fill,
   .close-button,
   .field select {
     transition: none;

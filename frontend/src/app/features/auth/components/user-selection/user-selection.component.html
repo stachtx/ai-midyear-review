@@ -1,0 +1,57 @@
+
+<div class="selection-page">
+  <header class="selection-header">
+    <div class="brand">
+      <span class="brand-icon">R</span>
+      <span>ReviewHub</span>
+    </div>
+
+    <span class="demo-badge">Demo environment</span>
+  </header>
+
+  <main class="selection-content">
+    <div class="intro">
+      <span class="eyebrow">WELCOME TO REVIEWHUB</span>
+      <h1>Who's using ReviewHub?</h1>
+      <p>Select a demo profile to continue to your workspace.</p>
+    </div>
+
+    <div class="profiles">
+      @for (user of users; track user.id) {
+        <button
+          type="button"
+          class="profile-card"
+          (click)="selectUser(user)"
+        >
+          <span
+            class="avatar"
+            [class.manager]="user.roles.includes('manager')"
+          >
+            {{ user.firstName[0] }}{{ user.lastName[0] }}
+          </span>
+
+          <span class="profile-name">
+            {{ user.firstName }} {{ user.lastName }}
+          </span>
+
+          <span class="profile-role">
+            {{ user.roles.includes('manager') ? 'Manager' : 'Employee' }}
+          </span>
+
+          <span class="select-action">
+            Continue
+            <span aria-hidden="true">→</span>
+          </span>
+        </button>
+      }
+    </div>
+
+    <p class="demo-note">
+      Demo accounts only. No password required.
+    </p>
+  </main>
+
+  <footer class="selection-footer">
+    ReviewHub · Performance review workspace
+  </footer>
+</div>

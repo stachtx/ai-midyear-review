@@ -1,33 +1,86 @@
-<h1>Form Templates</h1>
-
-<a routerLink="/manager/forms/new">
-  Create New Template
-</a>
-
-@for (template of templates(); track template.id) {
-  <article>
-    <h2>{{ template.name }}</h2>
-
-    <p>{{ template.description }}</p>
-    <p>Type: {{ template.formType }}</p>
-    <p>Status: {{ template.status }}</p>
-    <p>Questions: {{ template.questions.length }}</p>
-
-    <div class="template-actions">
-      <a [routerLink]="['/forms', template.id, 'fill']">
-        Fill Form
-      </a>
-
-      @if (template.status !== 'archived') {
-        <button
-          type="button"
-          (click)="archiveTemplate(template.id)"
-        >
-          Archive
-        </button>
-      }
+<div class="templates-page">
+  <header class="page-header">
+    <div class="page-heading">
+      <a routerLink="/manager/reviews" class="back-link">← Back to Manager Dashboard</a>
+      <span class="eyebrow">PERFORMANCE MANAGEMENT</span>
+      <h1>Form Templates</h1>
+      <p>Create, edit, activate and archive review and peer feedback templates.</p>
     </div>
-  </article>
-} @empty {
-  <p>No templates created yet.</p>
-}
+    <a routerLink="/manager/forms/new" class="primary-button">+ Create Template</a>
+  </header>
+
+  @if (loadError()) {
+    <div class="notice notice--error" role="alert">{{ loadError() }}</div>
+  }
+  @if (actionError()) {
+    <div class="notice notice--error" role="alert">{{ actionError() }}</div>
+  }
+  @if (successMessage()) {
+    <div class="notice notice--success" role="status">{{ successMessage() }}</div>
+  }
+
+  <div class="template-list">
+    @for (template of templates(); track template.id) {
+      <article class="template-card">
+        <div class="template-card__top">
+          <div>
+            <h2>{{ template.name }}</h2>
+            @if (template.description) {
+              <p class="template-description">{{ template.description }}</p>
+            }
+          </div>
+          <span class="status-badge"
+                [class.status-badge--active]="template.status === 'active'"
+                [class.status-badge--archived]="template.status === 'archived'">
+            {{ template.status }}
+          </span>
+        </div>
+
+        <div class="template-meta">
+          <span>{{ template.formType === 'performance_review' ? 'Performance Review' : 'Peer Feedback' }}</span>
+          <span>{{ template.questions.length }} questions</span>
+          <span>Version {{ template.version }}</span>
+        </div>
+
+        <div class="template-actions">
+          <a class="action-link" [routerLink]="['/manager/forms', template.id, 'edit']">Edit</a>
+
+          @if (template.status === 'draft') {
+            <button type="button" class="action-button action-button--activate"
+                    [disabled]="busyId() !== null" (click)="activateTemplate(template.id)">
+              Activate
+            </button>
+          }
+
+          @if (template.status !== 'archived') {
+            <button type="button" class="action-button" [disabled]="busyId() !== null"
+                    (click)="archiveTemplate(template.id)">
+              Archive
+            </button>
+          }
+
+          <button type="button" class="action-button action-button--danger"
+                  [disabled]="busyId() !== null || !canDelete(template.id)"
+                  [title]="!usageLoaded() ? 'Checking template assignments' : usageCount(template.id) > 0 ? 'This template was already assigned and cannot be deleted' : 'Delete unused template'"
+                  (click)="deleteTemplate(template.id, template.name)">
+            Delete
+          </button>
+        </div>
+
+        @if (usageLoaded() && usageCount(template.id) > 0) {
+          <p class="usage-note">
+            Used in {{ usageCount(template.id) }} review/feedback assignment(s). Deletion is blocked.
+          </p>
+        }
+      </article>
+    } @empty {
+      @if (!loadError()) {
+        <div class="empty-state">
+          <h2>No templates yet</h2>
+          <p>Create a template to start building your review workflow.</p>
+          <a routerLink="/manager/forms/new" class="primary-button">+ Create Template</a>
+        </div>
+      }
+    }
+  </div>
+</div>

@@ -22,4 +22,10 @@ export class FeedbackRequestService {
   getRequests(): Observable<FeedbackRequest[]> {
     return this.http.get<FeedbackRequest[]>(this.apiUrl);
   }
+
+  getMyRequests(respondentId: string): Observable<FeedbackRequest[]> {
+    return this.http.get<FeedbackRequest[]>(this.apiUrl, {
+      params: { respondentId },
+    });
+  }
 }

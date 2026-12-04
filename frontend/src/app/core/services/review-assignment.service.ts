@@ -29,4 +29,10 @@ export class ReviewAssignmentService {
   getAssignmentById(id: string): Observable<ReviewAssignment> {
     return this.http.get<ReviewAssignment>(`${this.apiUrl}/${id}`);
   }
+
+  getMyAssignments(revieweeId: string): Observable<ReviewAssignment[]> {
+    return this.http.get<ReviewAssignment[]>(this.apiUrl, {
+      params: { revieweeId },
+    });
+  }
 }

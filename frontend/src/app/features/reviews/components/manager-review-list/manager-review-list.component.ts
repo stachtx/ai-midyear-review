@@ -1,13 +1,13 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { finalize } from 'rxjs';
 import { FormBuilder, Validators } from '@angular/forms';
 import { ReviewAssignmentService } from '../../../../core/services/review-assignment.service';
 import { FeedbackRequestService } from '../../../../core/services/feedback-request.service';
 import { FormTemplateService } from '../../../../core/services/form-template-service';
 import { ReviewAssignment } from '../../../../core/models/review-form.model';
-import { DEMO_USERS } from '../../../../core/services/demo-session.service';
+import { DEMO_USERS, DemoSessionService } from '../../../../core/services/demo-session.service';
 import { ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 
 @Component({
@@ -20,10 +20,31 @@ export class ManagerReviewListComponent {
   private readonly assignmentService = inject(ReviewAssignmentService);
   private readonly feedbackRequestService = inject(FeedbackRequestService);
   private readonly templateService = inject(FormTemplateService);
+  private readonly session = inject(DemoSessionService);
+  private readonly router = inject(Router);
 
   readonly assignments = signal<ReviewAssignment[]>([]);
   readonly templates = this.templateService.templates;
   readonly employees = DEMO_USERS.filter((user) => user.roles.includes('employee'));
+  readonly currentUser = this.session.currentUser;
+
+  readonly totalReviews = computed(() => this.assignments().length);
+  readonly inProgressReviews = computed(
+    () => this.assignments().filter((review) => review.status === 'in_progress').length,
+  );
+  readonly completedReviews = computed(
+    () => this.assignments().filter((review) => review.status === 'completed').length,
+  );
+  readonly notStartedReviews = computed(
+    () =>
+      this.assignments().filter(
+        (review) => review.status === 'draft' || review.status === 'published',
+      ).length,
+  );
+  readonly completionPercentage = computed(() => {
+    const eligible = this.assignments().filter((review) => review.status !== 'cancelled').length;
+    return eligible === 0 ? 0 : Math.round((this.completedReviews() / eligible) * 100);
+  });
 
   readonly selectedAssignmentId = signal<string | null>(null);
   readonly isLoading = signal(false);
@@ -53,6 +74,11 @@ export class ManagerReviewListComponent {
           this.errorMessage.set('Could not load performance reviews.');
         },
       });
+  }
+
+  logout(): void {
+    this.session.logout();
+    void this.router.navigateByUrl('/');
   }
 
   requestFeedback(): void {
@@ -103,5 +129,10 @@ export class ManagerReviewListComponent {
     const user = DEMO_USERS.find((user) => user.id === id);
 
     return user ? `${user.firstName} ${user.lastName}` : 'Unknown employee';
+  }
+
+  displayName(): string {
+    const user = this.currentUser();
+    return user ? `${user.firstName} ${user.lastName}` : 'Employee';
   }
 }

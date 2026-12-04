@@ -182,7 +182,7 @@ export function domainRouter(store) {
       if(!template||template.formType!=='peer_feedback'||template.status!=='active')return {...fail(400,'Select an active peer_feedback template'),changed:false};
       if(!isEmployee(db,respondentId)||[assignment.revieweeId,assignment.managerId].includes(respondentId))return {...fail(400,'Select another employee as peer'),changed:false};
       if(!validateDueDate(dueDate))return {...fail(400,'Invalid dueDate'),changed:false};
-      if(db.feedbackRequests.some(f=>f.reviewAssignmentId===reviewAssignmentId&&f.respondentId===respondentId&&f.status!=='cancelled'))return {...fail(409,'Peer already requested for this review'),changed:false};
+      if(db.feedbackRequests.some(f=>f.reviewAssignmentId===reviewAssignmentId&&f.respondentId===respondentId))return {...fail(409,'Peer already requested for this review'),changed:false};
       const entity={id:newId(),reviewAssignmentId,feedbackTemplateId,feedbackTemplateSnapshot:templateSnapshot(template),requestedById:user.id,respondentId,status:'pending',requestedAt:now(),...(dueDate?{dueDate}:{}),completedAt:null};
       db.feedbackRequests.push(entity);
       statusForResponses(db,assignment);

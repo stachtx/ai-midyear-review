@@ -3,21 +3,78 @@
   <header class="page-header">
     <div>
       <span class="eyebrow">MANAGER WORKSPACE</span>
-      <h1>Performance Reviews</h1>
+      <h1>Manager dashboard</h1>
       <p>
         Manage employee assessments and collect peer feedback.
       </p>
     </div>
 
-    <a
-      routerLink="/manager/reviews/new"
-      class="primary-button"
-    >
-      + Assign Review
-    </a>
+    <nav class="header-actions" aria-label="Manager actions">
+      <a routerLink="/manager/forms" class="secondary-button">
+        Form Templates
+      </a>
+      <a routerLink="/manager/reviews/new" class="secondary-button">
+        Assign Review
+      </a>
+      <button type="button" class="logout-button" (click)="logout()">
+        Log out
+      </button>
+    </nav>
   </header>
 
-  <!-- Global notifications -->
+  <section class="dashboard-summary" aria-labelledby="dashboard-summary-title">
+    <div class="summary-heading">
+      <div>
+        <span class="section-eyebrow">OVERVIEW</span>
+        <h2 id="dashboard-summary-title">Performance reviews</h2>
+        <p>Current status of employee performance reviews.</p>
+      </div>
+    </div>
+
+    <div class="summary-grid" [attr.aria-busy]="isLoading()">
+      <article class="summary-card">
+        <span class="summary-label">Total reviews</span>
+        <strong class="summary-value">{{ isLoading() || (errorMessage() && !selectedAssignmentId()) ? '—' : totalReviews() }}</strong>
+        <span class="summary-detail">All assigned reviews</span>
+      </article>
+      <article class="summary-card">
+        <span class="summary-label">Not started</span>
+        <strong class="summary-value">{{ isLoading() || (errorMessage() && !selectedAssignmentId()) ? '—' : notStartedReviews() }}</strong>
+        <span class="summary-detail">Draft or published</span>
+      </article>
+      <article class="summary-card">
+        <span class="summary-label">In progress</span>
+        <strong class="summary-value">{{ isLoading() || (errorMessage() && !selectedAssignmentId()) ? '—' : inProgressReviews() }}</strong>
+        <span class="summary-detail">Currently being reviewed</span>
+      </article>
+      <article class="summary-card summary-card--completed">
+        <span class="summary-label">Completed</span>
+        <strong class="summary-value">{{ isLoading() || (errorMessage() && !selectedAssignmentId()) ? '—' : completedReviews() }}</strong>
+        <span class="summary-detail">Finished reviews</span>
+      </article>
+    </div>
+
+    @if (!isLoading() && !errorMessage()) {
+      <div class="completion-overview">
+        <div class="completion-copy">
+          <span>Review completion</span>
+          <strong>{{ completionPercentage() }}%</strong>
+        </div>
+        <div
+          class="completion-track"
+          role="progressbar"
+          [attr.aria-valuenow]="completionPercentage()"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-label="Review completion"
+        >
+          <div class="completion-fill" [style.width.%]="completionPercentage()"></div>
+        </div>
+        <p>Cancelled reviews are excluded from the completion rate.</p>
+      </div>
+    }
+  </section>
+
   @if (successMessage()) {
     <div class="notice notice--success" role="status">
       {{ successMessage() }}
@@ -30,7 +87,6 @@
     </div>
   }
 
-  <!-- Loading state -->
   @if (isLoading()) {
     <div class="empty-state" role="status">
       <div class="empty-icon">◷</div>
@@ -39,7 +95,6 @@
     </div>
   } @else if (assignments().length === 0 && !errorMessage()) {
 
-    <!-- Empty state -->
     <div class="empty-state">
       <div class="empty-icon">✦</div>
 
@@ -59,12 +114,10 @@
 
   } @else if (assignments().length > 0) {
 
-    <!-- Reviews list -->
     <div class="reviews-list">
       @for (assignment of assignments(); track assignment.id) {
         <article class="review-card">
 
-          <!-- Review heading -->
           <div class="review-header">
             <div class="employee-avatar" aria-hidden="true">
               {{ employeeName(assignment.revieweeId).charAt(0) }}
@@ -88,7 +141,6 @@
             </span>
           </div>
 
-          <!-- Assignment metadata -->
           <div class="review-meta">
             <div>
               <span class="meta-label">Assigned</span>
@@ -112,7 +164,6 @@
             </div>
           </div>
 
-          <!-- Review actions -->
           <div class="review-actions">
             <button
               type="button"
@@ -157,7 +208,6 @@
 
               <div class="feedback-fields">
 
-                <!-- Feedback template -->
                 <div class="field">
                   <label for="feedback-template">
                     Feedback template

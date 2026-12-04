@@ -1,16 +1,13 @@
 import { Routes } from '@angular/router';
-import {
-  ReviewAssignmentCreateComponent
-} from './features/reviews/components/review-assignment-create/review-assignment-create.component';
-import {
-  ManagerReviewListComponent
-} from './features/reviews/components/manager-review-list/manager-review-list.component';
 
 export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
-    redirectTo: 'manager/forms/new',
+    loadComponent: () =>
+      import('./features/auth/components/user-selection/user-selection.component').then(
+        (m) => m.UserSelectionComponent,
+      ),
   },
   {
     path: 'manager/forms/new',
@@ -35,14 +32,50 @@ export const routes: Routes = [
   },
   {
     path: 'manager/reviews/new',
-    component: ReviewAssignmentCreateComponent,
+    loadComponent: () =>
+      import('./features/reviews/components/review-assignment-create/review-assignment-create.component').then(
+        (m) => m.ReviewAssignmentCreateComponent,
+      ),
   },
   {
     path: 'manager/reviews',
-    component: ManagerReviewListComponent,
+    loadComponent: () =>
+      import('./features/reviews/components/manager-review-list/manager-review-list.component').then(
+        (m) => m.ManagerReviewListComponent,
+      ),
+  },
+  {
+    path: 'employee',
+    loadComponent: () =>
+      import('./features/employee/components/employee-dashboard/employee-dashboard.component').then(
+        (m) => m.EmployeeDashboardComponent,
+      ),
+  },
+  {
+    path: 'manager/forms/:id/edit',
+    loadComponent: () =>
+      import('./features/forms/components/form-builder/form-builder.component').then(
+        (m) => m.FormBuilderComponent,
+      ),
+  },
+  {
+    path: 'employee/reviews/:id/fill',
+    data: { mode: 'review' },
+    loadComponent: () =>
+      import('./features/employee/components/employee-task-form/employee-task-form.component').then(
+        (m) => m.EmployeeTaskFormComponent,
+      ),
+  },
+  {
+    path: 'employee/feedback/:id/fill',
+    data: { mode: 'feedback' },
+    loadComponent: () =>
+      import('./features/employee/components/employee-task-form/employee-task-form.component').then(
+        (m) => m.EmployeeTaskFormComponent,
+      ),
   },
   {
     path: '**',
-    redirectTo: 'manager/forms/new',
+    redirectTo: '',
   },
 ];

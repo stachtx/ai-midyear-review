@@ -1,0 +1,193 @@
+
+<div class="employee-page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">EMPLOYEE WORKSPACE</span>
+      <h1>My Dashboard</h1>
+      <p>
+        Welcome, {{ displayName() }}.
+        Manage your reviews and feedback requests.
+      </p>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" class="logout-button" (click)="logout()">
+        Log out
+      </button>
+    </div>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="notice notice--error" role="alert">
+      {{ errorMessage() }}
+    </div>
+  }
+
+  @if (isLoading()) {
+    <div class="loading-state" role="status">
+      Loading your tasks...
+    </div>
+  } @else if (currentUser()?.roles?.includes('employee')) {
+    <div class="dashboard-content">
+      <section class="stats-grid" aria-label="Task overview">
+        <div class="stat-card">
+          <span class="stat-label">My Performance Reviews</span>
+          <strong class="stat-value">{{ myReviews().length }}</strong>
+          <span class="stat-description">
+            Reviews assigned to you
+          </span>
+        </div>
+
+        <div class="stat-card">
+          <span class="stat-label">Peer Feedback Requests</span>
+          <strong class="stat-value">
+            {{ activeFeedbackRequests().length }}
+          </strong>
+          <span class="stat-description">
+            Requests assigned to you
+          </span>
+        </div>
+      </section>
+
+      <section class="task-section">
+        <div class="section-header">
+          <div>
+            <span class="section-eyebrow">SELF-ASSESSMENT</span>
+            <h2>My Performance Reviews</h2>
+            <p>
+              Complete your self-assessment for each assigned review.
+            </p>
+          </div>
+          <span class="section-count">{{ myReviews().length }}</span>
+        </div>
+
+        @if (myReviews().length === 0) {
+          <div class="empty-state">
+            <div class="empty-icon">✓</div>
+            <h3>No performance reviews assigned</h3>
+            <p>Your assigned reviews will appear here.</p>
+          </div>
+        } @else {
+          <div class="task-list">
+            @for (assignment of myReviews(); track assignment.id) {
+              <article class="task-card">
+                <div class="task-card-main">
+                  <div class="task-icon">R</div>
+
+                  <div class="task-content">
+                    <div class="task-title-row">
+                      <h3>{{ assignment.templateSnapshot.name }}</h3>
+                      <span class="status-badge" [class.status-badge--done]="isReviewSubmitted(assignment.id)">
+                        {{ isReviewSubmitted(assignment.id) ? 'Submitted' : assignment.status }}
+                      </span>
+                    </div>
+
+                    <p>
+                      Complete the employee section of your
+                      performance review.
+                    </p>
+
+                    <div class="task-meta">
+                      <span>
+                        Assigned:
+                        {{ assignment.createdAt.slice(0, 10) }}
+                      </span>
+                      <span>
+                        Due: {{ assignment.dueDate || 'Not set' }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="task-actions">
+                  @if (assignment.status !== 'cancelled' && assignment.status !== 'draft' && !isReviewSubmitted(assignment.id)) {
+                    <a class="task-button" [routerLink]="['/employee/reviews', assignment.id, 'fill']">
+                      {{ hasReviewDraft(assignment.id) ? 'Continue Self-Assessment' : 'Fill Self-Assessment' }}
+                    </a>
+                  } @else {
+                    <span class="task-completed">
+                      {{ isReviewSubmitted(assignment.id) ? 'Submitted' : 'Unavailable' }}
+                    </span>
+                  }
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </section>
+
+      <section class="task-section">
+        <div class="section-header">
+          <div>
+            <span class="section-eyebrow">COLLABORATION</span>
+            <h2>Peer Feedback Requests</h2>
+            <p>
+              Share feedback about colleagues you've worked with.
+            </p>
+          </div>
+
+          <span class="section-count">
+            {{ activeFeedbackRequests().length }}
+          </span>
+        </div>
+
+        @if (activeFeedbackRequests().length === 0) {
+          <div class="empty-state">
+            <div class="empty-icon">✓</div>
+            <h3>No feedback requests</h3>
+            <p>You don't have any active feedback requests.</p>
+          </div>
+        } @else {
+          <div class="task-list">
+            @for (
+              request of activeFeedbackRequests();
+              track request.id
+              ) {
+              <article class="task-card">
+                <div class="task-card-main">
+                  <div class="task-icon task-icon--purple">F</div>
+
+                  <div class="task-content">
+                    <div class="task-title-row">
+                      <h3>
+                        Feedback for {{ feedbackSubject(request) }}
+                      </h3>
+
+                      <span class="status-badge status-badge--purple">
+                        {{ request.status }}
+                      </span>
+                    </div>
+
+                    <p>
+                      {{ request.feedbackTemplateSnapshot.name }}
+                    </p>
+
+                    <div class="task-meta">
+                      <span>
+                        Requested:
+                        {{ request.requestedAt.slice(0, 10) }}
+                      </span>
+                      <span>
+                        Due: {{ request.dueDate || 'Not set' }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="task-actions">
+                  @if (request.status === 'pending' || request.status === 'in_progress') {
+                    <a class="task-button" [routerLink]="['/employee/feedback', request.id, 'fill']">
+                      {{ request.status === 'in_progress' ? 'Continue Feedback' : 'Give Feedback' }}
+                    </a>
+                  } @else {
+                    <span class="task-completed">Completed</span>
+                  }
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </section>
+    </div>
+  }
+</div>
