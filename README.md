@@ -1,6 +1,6 @@
 # AiMidyearReview — AI-Assisted Performance Reviews
 
-ReviewHub is an educational application built for **Frontend Academy 2026**. It supports employee performance reviews, manager and employee assessments, peer feedback, and AI-generated summaries using Google Gemini.
+AiMidyearReview is an educational application built for **Frontend Academy 2026**. It supports employee performance reviews, manager and employee assessments, peer feedback, and AI-generated summaries using Google Gemini.
 
 ## Tech stack
 
