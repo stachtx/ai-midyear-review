@@ -1,0 +1,279 @@
+
+<div class="reviews-page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">MANAGER WORKSPACE</span>
+      <h1>Performance Reviews</h1>
+      <p>
+        Manage employee assessments and collect peer feedback.
+      </p>
+    </div>
+
+    <a
+      routerLink="/manager/reviews/new"
+      class="primary-button"
+    >
+      + Assign Review
+    </a>
+  </header>
+
+  <!-- Global notifications -->
+  @if (successMessage()) {
+    <div class="notice notice--success" role="status">
+      {{ successMessage() }}
+    </div>
+  }
+
+  @if (errorMessage() && !selectedAssignmentId()) {
+    <div class="notice notice--error" role="alert">
+      {{ errorMessage() }}
+    </div>
+  }
+
+  <!-- Loading state -->
+  @if (isLoading()) {
+    <div class="empty-state" role="status">
+      <div class="empty-icon">◷</div>
+      <h2>Loading reviews...</h2>
+      <p>Fetching your performance review assignments.</p>
+    </div>
+  } @else if (assignments().length === 0 && !errorMessage()) {
+
+    <!-- Empty state -->
+    <div class="empty-state">
+      <div class="empty-icon">✦</div>
+
+      <h2>No reviews assigned yet</h2>
+
+      <p>
+        Create your first performance review to get started.
+      </p>
+
+      <a
+        routerLink="/manager/reviews/new"
+        class="primary-button"
+      >
+        Assign Review
+      </a>
+    </div>
+
+  } @else if (assignments().length > 0) {
+
+    <!-- Reviews list -->
+    <div class="reviews-list">
+      @for (assignment of assignments(); track assignment.id) {
+        <article class="review-card">
+
+          <!-- Review heading -->
+          <div class="review-header">
+            <div class="employee-avatar" aria-hidden="true">
+              {{ employeeName(assignment.revieweeId).charAt(0) }}
+            </div>
+
+            <div class="review-info">
+              <h2>
+                {{ employeeName(assignment.revieweeId) }}
+              </h2>
+
+              <p>
+                {{ assignment.templateSnapshot.name }}
+              </p>
+            </div>
+
+            <span
+              class="status-badge"
+              [class.completed]="assignment.status === 'completed'"
+            >
+              {{ assignment.status }}
+            </span>
+          </div>
+
+          <!-- Assignment metadata -->
+          <div class="review-meta">
+            <div>
+              <span class="meta-label">Assigned</span>
+
+              <strong>
+                {{ assignment.createdAt.slice(0, 10) }}
+              </strong>
+            </div>
+
+            <div>
+              <span class="meta-label">Due date</span>
+
+              <strong>
+                {{ assignment.dueDate || 'Not set' }}
+              </strong>
+            </div>
+
+            <div>
+              <span class="meta-label">Review type</span>
+              <strong>Performance Review</strong>
+            </div>
+          </div>
+
+          <!-- Review actions -->
+          <div class="review-actions">
+            <button
+              type="button"
+              class="secondary-button"
+              [disabled]="
+                assignment.status === 'completed' ||
+                assignment.status === 'cancelled' ||
+                isSubmitting()
+              "
+              (click)="openFeedback(assignment.id)"
+            >
+              + Request Feedback
+            </button>
+          </div>
+
+          @if (selectedAssignmentId() === assignment.id) {
+            <form
+              class="feedback-panel"
+              [formGroup]="feedbackForm"
+              (ngSubmit)="requestFeedback()"
+            >
+              <div class="feedback-heading">
+                <div>
+                  <h3>Request peer feedback</h3>
+
+                  <p>
+                    Ask a colleague to share feedback about
+                    {{ employeeName(assignment.revieweeId) }}.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  class="close-button"
+                  aria-label="Close feedback form"
+                  [disabled]="isSubmitting()"
+                  (click)="selectedAssignmentId.set(null)"
+                >
+                  ×
+                </button>
+              </div>
+
+              <div class="feedback-fields">
+
+                <!-- Feedback template -->
+                <div class="field">
+                  <label for="feedback-template">
+                    Feedback template
+                    <span aria-hidden="true">*</span>
+                  </label>
+
+                  <select
+                    id="feedback-template"
+                    formControlName="feedbackTemplateId"
+                    [attr.aria-invalid]="
+                      feedbackForm.controls.feedbackTemplateId.invalid &&
+                      feedbackForm.controls.feedbackTemplateId.touched
+                    "
+                  >
+                    <option value="">
+                      Select a template
+                    </option>
+
+                    @for (template of templates(); track template.id) {
+                      @if (
+                        template.formType === 'peer_feedback' &&
+                        template.status === 'active'
+                        ) {
+                        <option [value]="template.id">
+                          {{ template.name }}
+                        </option>
+                      }
+                    }
+                  </select>
+
+                  @if (
+                    feedbackForm.controls.feedbackTemplateId.invalid &&
+                    feedbackForm.controls.feedbackTemplateId.touched
+                    ) {
+                    <small class="field-error">
+                      Please select a feedback template.
+                    </small>
+                  }
+                </div>
+
+                <div class="field">
+                  <label for="feedback-respondent">
+                    Request feedback from
+                    <span aria-hidden="true">*</span>
+                  </label>
+
+                  <select
+                    id="feedback-respondent"
+                    formControlName="respondentId"
+                    [attr.aria-invalid]="
+                      feedbackForm.controls.respondentId.invalid &&
+                      feedbackForm.controls.respondentId.touched
+                    "
+                  >
+                    <option value="">
+                      Select a colleague
+                    </option>
+
+                    @for (
+                      employee of availablePeers(assignment);
+                      track employee.id
+                      ) {
+                      <option [value]="employee.id">
+                        {{ employee.firstName }}
+                        {{ employee.lastName }}
+                      </option>
+                    }
+                  </select>
+
+                  @if (
+                    feedbackForm.controls.respondentId.invalid &&
+                    feedbackForm.controls.respondentId.touched
+                    ) {
+                    <small class="field-error">
+                      Please select a colleague.
+                    </small>
+                  }
+
+                  <small>
+                    Employees cannot provide feedback about themselves.
+                  </small>
+                </div>
+              </div>
+
+              @if (errorMessage()) {
+                <p class="form-error" role="alert">
+                  {{ errorMessage() }}
+                </p>
+              }
+
+              <div class="feedback-actions">
+                <button
+                  type="button"
+                  class="text-button"
+                  [disabled]="isSubmitting()"
+                  (click)="selectedAssignmentId.set(null)"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  class="primary-button"
+                  [disabled]="isSubmitting()"
+                >
+                  {{
+                    isSubmitting()
+                      ? 'Sending...'
+                      : 'Send Request'
+                  }}
+                </button>
+              </div>
+            </form>
+          }
+        </article>
+      }
+    </div>
+  }
+</div>

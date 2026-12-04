@@ -166,6 +166,20 @@
     font-size: 12px;
     line-height: 1.5;
   }
+
+  .field-error {
+    color: #dc2626;
+    font-weight: 500;
+  }
+
+  select[aria-invalid='true'] {
+    border-color: #ef4444;
+
+    &:focus {
+      border-color: #ef4444;
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12);
+    }
+  }
 }
 
 .error-message {

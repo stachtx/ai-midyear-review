@@ -1,20 +1,20 @@
-import { Component, inject, signal } from '@angular/core';
-import { FormBuilder, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Component, inject, signal, type OnInit } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
 import { FormTemplateService } from '../../../../core/services/form-template-service';
 import { DEMO_USERS } from '../../../../core/services/demo-session.service';
 import {
-  CreateReviewAssignmentRequest,
+  type CreateReviewAssignmentRequest,
   ReviewAssignmentService,
 } from '../../../../core/services/review-assignment.service';
 
 @Component({
-  imports: [],
+  imports: [ReactiveFormsModule, RouterLink],
   selector: 'app-review-assignment-create',
   styleUrl: './review-assignment-create.component.scss',
   templateUrl: './review-assignment-create.component.html',
 })
-export class ReviewAssignmentCreateComponent {
+export class ReviewAssignmentCreateComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
   private readonly templateService = inject(FormTemplateService);
@@ -32,6 +32,10 @@ export class ReviewAssignmentCreateComponent {
     revieweeId: ['', Validators.required],
     dueDate: [''],
   });
+
+  ngOnInit(): void {
+    this.templateService.loadTemplates();
+  }
 
   assignReview(): void {
     if (this.assignmentForm.invalid) {
@@ -59,7 +63,7 @@ export class ReviewAssignmentCreateComponent {
         this.isSubmitting.set(false);
         console.log('Created review assignment:', assignment);
 
-        void this.router.navigate(['/manager/forms']);
+        void this.router.navigate(['/manager/reviews']);
       },
       error: (error) => {
         this.isSubmitting.set(false);

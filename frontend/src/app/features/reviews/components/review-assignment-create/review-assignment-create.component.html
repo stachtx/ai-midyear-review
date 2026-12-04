@@ -39,7 +39,12 @@
               Review template <span>*</span>
             </label>
 
-            <select id="templateId" formControlName="templateId">
+            <select
+              id="templateId"
+              formControlName="templateId"
+              [attr.aria-invalid]="assignmentForm.controls.templateId.invalid && assignmentForm.controls.templateId.touched"
+              aria-describedby="template-help"
+            >
               <option value="">Select a template</option>
 
               @for (template of templates(); track template.id) {
@@ -54,9 +59,12 @@
               }
             </select>
 
-            <small>
+            <small id="template-help">
               Only active performance review templates are available.
             </small>
+            @if (assignmentForm.controls.templateId.invalid && assignmentForm.controls.templateId.touched) {
+              <small class="field-error" role="alert">Please select a review template.</small>
+            }
           </div>
 
           <div class="field">
@@ -64,7 +72,12 @@
               Employee to review <span>*</span>
             </label>
 
-            <select id="revieweeId" formControlName="revieweeId">
+            <select
+              id="revieweeId"
+              formControlName="revieweeId"
+              [attr.aria-invalid]="assignmentForm.controls.revieweeId.invalid && assignmentForm.controls.revieweeId.touched"
+              aria-describedby="reviewee-help"
+            >
               <option value="">Select an employee</option>
 
               @for (employee of employees; track employee.id) {
@@ -74,9 +87,12 @@
               }
             </select>
 
-            <small>
+            <small id="reviewee-help">
               The employee will be able to complete a self-assessment.
             </small>
+            @if (assignmentForm.controls.revieweeId.invalid && assignmentForm.controls.revieweeId.touched) {
+              <small class="field-error" role="alert">Please select an employee.</small>
+            }
           </div>
 
           <div class="field">
