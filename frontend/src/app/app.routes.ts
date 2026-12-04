@@ -1,4 +1,7 @@
 import { Routes } from '@angular/router';
+import {
+  ReviewAssignmentCreateComponent
+} from './features/reviews/components/review-assignment-create/review-assignment-create.component';
 
 export const routes: Routes = [
   {
@@ -25,6 +28,10 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/forms/components/form-fill/form-fill.component')
         .then(m => m.FormFillComponent),
+  },
+  {
+    path: 'manager/reviews/new',
+    component: ReviewAssignmentCreateComponent,
   },
   {
     path: '**',

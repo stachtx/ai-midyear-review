@@ -10,6 +10,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { FormAnswer } from '../../../../core/models/review-form.model';
+import { AiSummaryService } from '../../../../core/services/ai-summary.service';
 
 @Component({
   imports: [ReactiveFormsModule],
@@ -21,6 +22,11 @@ export class FormFillComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly formTemplateService = inject(FormTemplateService);
   readonly template = signal<FormTemplate | undefined>(undefined);
+
+  private readonly aiSummaryService = inject(AiSummaryService);
+
+  readonly aiSummary = signal('');
+  readonly isGeneratingSummary = signal(false);
 
   private readonly fb = inject(FormBuilder);
 

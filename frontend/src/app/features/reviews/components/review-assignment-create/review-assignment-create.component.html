@@ -1,0 +1,155 @@
+
+<div class="assignment-page">
+  <header class="page-header">
+    <div>
+      <a routerLink="/manager/forms" class="back-link">
+        ← Back to forms
+      </a>
+
+      <div class="page-heading">
+        <span class="eyebrow">PERFORMANCE MANAGEMENT</span>
+        <h1>Assign Performance Review</h1>
+        <p>
+          Choose a review template and assign it to an employee.
+        </p>
+      </div>
+    </div>
+
+    <span class="page-badge">Manager workspace</span>
+  </header>
+
+  <div class="content-layout">
+    <main>
+      <form
+        class="assignment-card"
+        [formGroup]="assignmentForm"
+        (ngSubmit)="assignReview()"
+      >
+        <div class="card-heading">
+          <span class="step-number">01</span>
+          <div>
+            <h2>Review details</h2>
+            <p>Set up a new performance review cycle.</p>
+          </div>
+        </div>
+
+        <div class="form-fields">
+          <div class="field">
+            <label for="templateId">
+              Review template <span>*</span>
+            </label>
+
+            <select id="templateId" formControlName="templateId">
+              <option value="">Select a template</option>
+
+              @for (template of templates(); track template.id) {
+                @if (
+                  template.formType === 'performance_review' &&
+                  template.status === 'active'
+                  ) {
+                  <option [value]="template.id">
+                    {{ template.name }}
+                  </option>
+                }
+              }
+            </select>
+
+            <small>
+              Only active performance review templates are available.
+            </small>
+          </div>
+
+          <div class="field">
+            <label for="revieweeId">
+              Employee to review <span>*</span>
+            </label>
+
+            <select id="revieweeId" formControlName="revieweeId">
+              <option value="">Select an employee</option>
+
+              @for (employee of employees; track employee.id) {
+                <option [value]="employee.id">
+                  {{ employee.firstName }} {{ employee.lastName }}
+                </option>
+              }
+            </select>
+
+            <small>
+              The employee will be able to complete a self-assessment.
+            </small>
+          </div>
+
+          <div class="field">
+            <label for="dueDate">Due date</label>
+
+            <input
+              id="dueDate"
+              type="date"
+              formControlName="dueDate"
+            />
+
+            <small>
+              Optional deadline for completing the review.
+            </small>
+          </div>
+        </div>
+
+        @if (errorMessage()) {
+          <div class="error-message" role="alert">
+            {{ errorMessage() }}
+          </div>
+        }
+
+        <div class="form-actions">
+          <a routerLink="/manager/forms" class="cancel-button">
+            Cancel
+          </a>
+
+          <button
+            type="submit"
+            class="submit-button"
+            [disabled]="isSubmitting()"
+          >
+            {{ isSubmitting() ? 'Assigning...' : 'Assign Review →' }}
+          </button>
+        </div>
+      </form>
+    </main>
+
+    <aside class="info-panel">
+      <div class="info-icon">✦</div>
+
+      <h3>What happens next?</h3>
+
+      <ol>
+        <li>
+          <strong>Assign the review</strong>
+          <span>
+            The employee receives a review assignment.
+          </span>
+        </li>
+
+        <li>
+          <strong>Collect assessments</strong>
+          <span>
+            The manager and employee complete their sections.
+          </span>
+        </li>
+
+        <li>
+          <strong>Request peer feedback</strong>
+          <span>
+            Ask a colleague to share feedback about the employee.
+          </span>
+        </li>
+
+        <li>
+          <strong>Generate AI Summary</strong>
+          <span>
+            Combine the collected responses into one review summary.
+          </span>
+        </li>
+      </ol>
+    </aside>
+  </div>
+</div>

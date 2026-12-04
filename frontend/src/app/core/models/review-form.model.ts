@@ -1,11 +1,12 @@
 export type ISODateTime = string;
 export type ISODate = string;
 
+
 export type UserRole = 'manager' | 'employee';
 
 export type RespondentRole = 'manager' | 'reviewee' | 'peer';
 
-export type ReviewRespondentRole = 'manager' | 'reviewee';
+export type ReviewRespondentRole = Exclude<RespondentRole, 'peer'>;
 
 export type ResponseStatus = 'draft' | 'in_progress' | 'submitted';
 
@@ -17,6 +18,7 @@ export interface UserProfile {
   roles: UserRole[];
   createdAt: ISODateTime;
 }
+
 
 export type FormType = 'performance_review' | 'peer_feedback';
 
@@ -70,20 +72,16 @@ export type FormTemplateSnapshot = Pick<
   'name' | 'description' | 'formType' | 'version' | 'questions'
 >;
 
-export interface FormSubmission {
-  id: string;
-  templateId: string;
-  answers: FormAnswer[];
-  submittedAt: string;
-}
-
 export type AssignmentStatus = 'draft' | 'published' | 'in_progress' | 'completed' | 'cancelled';
+
+
 
 export interface ReviewAssignment {
   id: string;
   templateId: string;
   templateSnapshot: FormTemplateSnapshot;
   revieweeId: string;
+  managerId: string;
   assignedById: string;
   status: AssignmentStatus;
   createdAt: ISODateTime;
@@ -141,6 +139,7 @@ export interface FeedbackRequest {
 export interface FeedbackResponse {
   id: string;
   feedbackRequestId: string;
+  respondentId: string;
   status: ResponseStatus;
   answers: FormAnswer[];
   createdAt: ISODateTime;
@@ -189,14 +188,20 @@ export type NotificationResourceType = 'review_assignment' | 'feedback_request' 
 
 export interface Notification {
   id: string;
+
   recipientId: string;
   actorId: string | null;
+
   type: NotificationType;
+
   title: string;
   message: string;
+
   resourceType: NotificationResourceType;
   resourceId: string;
+
   isRead: boolean;
+
   createdAt: ISODateTime;
   readAt: ISODateTime | null;
 }

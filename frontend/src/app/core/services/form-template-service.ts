@@ -10,7 +10,7 @@ export class FormTemplateService {
 
   private readonly http = inject(HttpClient);
 
-  private readonly apiUrl = 'http://localhost:3000/templates';
+  private readonly apiUrl = 'http://localhost:3001/templates';
 
   addTemplate(template: FormTemplate): Observable<FormTemplate> {
     return this.http.post<FormTemplate>(this.apiUrl, template);

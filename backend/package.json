@@ -1,0 +1,21 @@
+{
+  "name": "reviewhub-express-backend",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=20"},
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test",
+    "check": "node --check src/server.js && node --check src/app.js && node --check src/store.js && node --check src/domain.js && node --check src/routes.js && node --check src/gemini.js && node --check src/ai-routes.js",
+    "seed": "node scripts/seed-demo.js",
+    "migrate": "node scripts/migrate-db.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.0.0"
+  }
+}
