@@ -1,4 +1,4 @@
-# AiMidyearReview — AI-Assisted Performance Reviews
+# AiMidyearReview
 
 AiMidyearReview is an educational application built for **Frontend Academy 2026**. It supports employee performance reviews, manager and employee assessments, peer feedback, and AI-generated summaries using Google Gemini.
 
