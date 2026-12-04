@@ -4,9 +4,9 @@ import {JsonStore} from '../src/store.js';
 const store=new JsonStore(process.env.DATA_FILE || path.resolve('data/db.json'));
 const t='2026-12-04T00:00:00.000Z';
 const users=[
- {id:'mock-manager-1',email:'manager@reviewhub.demo',firstName:'Demo',lastName:'Manager',roles:['manager'],createdAt:t},
- {id:'mock-employee-1',email:'employee1@reviewhub.demo',firstName:'Employee',lastName:'One',roles:['employee'],createdAt:t},
- {id:'mock-employee-2',email:'employee2@reviewhub.demo',firstName:'Employee',lastName:'Two',roles:['employee'],createdAt:t},
+ {id:'mock-manager-1',email:'manager@midyearreview.demo',firstName:'Demo',lastName:'Manager',roles:['manager'],createdAt:t},
+ {id:'mock-employee-1',email:'employee1@midyearreview.demo',firstName:'Employee',lastName:'One',roles:['employee'],createdAt:t},
+ {id:'mock-employee-2',email:'employee2@midyearreview.demo',firstName:'Employee',lastName:'Two',roles:['employee'],createdAt:t},
 ];
 const templates=[
  {id:'demo-performance-review',name:'Mid-Year Performance Review',description:'Manager and employee assessment',formType:'performance_review',status:'active',version:1,questions:[

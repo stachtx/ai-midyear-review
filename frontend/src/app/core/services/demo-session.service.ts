@@ -4,7 +4,7 @@ import { UserProfile } from '../models/review-form.model';
 export const DEMO_USERS: UserProfile[] = [
   {
     id: 'mock-manager-1',
-    email: 'manager@reviewhub.demo',
+    email: 'manager@midyearreview.demo',
     firstName: 'Demo',
     lastName: 'Manager',
     roles: ['manager'],
@@ -12,7 +12,7 @@ export const DEMO_USERS: UserProfile[] = [
   },
   {
     id: 'mock-employee-1',
-    email: 'employee1@reviewhub.demo',
+    email: 'employee1@midyearreview.demo',
     firstName: 'Employee',
     lastName: 'One',
     roles: ['employee'],
@@ -20,7 +20,7 @@ export const DEMO_USERS: UserProfile[] = [
   },
   {
     id: 'mock-employee-2',
-    email: 'employee2@reviewhub.demo',
+    email: 'employee2@midyearreview.demo',
     firstName: 'Employee',
     lastName: 'Two',
     roles: ['employee'],
@@ -28,7 +28,7 @@ export const DEMO_USERS: UserProfile[] = [
   },
   {
     id: 'mock-employee-3',
-    email: 'employee3@reviewhub.demo',
+    email: 'employee3@midyearreview.demo',
     firstName: 'Employee',
     lastName: 'Three',
     roles: ['employee'],

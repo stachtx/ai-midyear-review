@@ -1,6 +1,6 @@
-# ReviewHub — Express backend
+# Midyearreview — Express backend
 
-One Node.js/Express backend for Angular 22 ReviewHub. Supports demo users, templates, review assignments, manager and employee responses, peer-feedback requests/responses, notifications, and Gemini AI summaries.
+One Node.js/Express backend for Angular 22 Midyearreview. Supports demo users, templates, review assignments, manager and employee responses, peer-feedback requests/responses, notifications, and Gemini AI summaries.
 
 ## Local setup
 

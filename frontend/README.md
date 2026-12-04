@@ -1,59 +1,56 @@
-# AiMidyearReview
+# ReviewHub — AI-Assisted Performance Reviews
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.0.
+ReviewHub is an educational application built for **Frontend Academy 2026**. It supports employee performance reviews, manager and employee assessments, peer feedback, and AI-generated summaries using Google Gemini.
 
-## Development server
+## Tech stack
 
-To start a local development server, run:
+- **Frontend:** Angular 22, TypeScript, SCSS
+- **Backend:** Node.js, Express, JSON file storage
+- **AI:** Google Gemini API
 
-```bash
-ng serve
-```
+## Live demo
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+- **Application (Railway):** _Link coming soon_
+- **API (Railway):** _Link coming soon_
 
-## Code scaffolding
+## Run locally
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+**Requirements:** Node.js 20+, pnpm.
 
-```bash
-ng generate component component-name
-```
+1. Start the backend in the first terminal:
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+   ```bash
+   cd backend
+   pnpm install
+   cp .env.example .env
+   pnpm seed
+   pnpm dev
+   ```
 
-```bash
-ng generate --help
-```
+   To use AI summaries, set `GEMINI_API_KEY` in `backend/.env`.
 
-## Building
+2. Start the frontend in a second terminal:
 
-To build the project run:
+   ```bash
+   cd frontend
+   pnpm install
+   pnpm start
+   ```
 
-```bash
-ng build
-```
+Open **http://localhost:4200**. The API runs at **http://localhost:3001**.
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+## Demo access
 
-## Running unit tests
+Choose **Manager**, **Employee One**, **Employee Two**, or **Employee Three** on the welcome screen. No password is required; the profile selector is for demonstration purposes only.
 
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+As Manager, assign a review and request peer feedback. Switch to an employee to complete the self-assessment or feedback. Return as Manager to view responses and generate an AI summary (requires an API key).
 
-```bash
-ng test
-```
+## Copyright
 
-## Running end-to-end tests
+Copyright © 2026. All rights reserved.
 
-For end-to-end (e2e) testing, run:
+This project was developed for educational and demonstration purposes.
 
-```bash
-ng e2e
-```
+No license is granted to use, reproduce, modify, distribute, or commercially exploit the source code without prior authorization from the copyright holder.
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Access to this repository for evaluation purposes does not constitute a transfer of intellectual property rights.
