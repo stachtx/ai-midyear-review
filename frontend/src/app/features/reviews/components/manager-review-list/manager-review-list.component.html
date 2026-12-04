@@ -13,6 +13,9 @@
       <a routerLink="/manager/forms" class="secondary-button">
         Form Templates
       </a>
+      <a routerLink="/manager/reviews/archived" class="secondary-button">
+        Archived Reviews ({{ archivedCount() }})
+      </a>
       <a routerLink="/manager/reviews/new" class="secondary-button">
         Assign Review
       </a>
@@ -25,52 +28,59 @@
   <section class="dashboard-summary" aria-labelledby="dashboard-summary-title">
     <div class="summary-heading">
       <div>
-        <span class="section-eyebrow">OVERVIEW</span>
-        <h2 id="dashboard-summary-title">Performance reviews</h2>
-        <p>Current status of employee performance reviews.</p>
+        <span class="section-eyebrow">ANNUAL OVERVIEW · {{ currentYear }}</span>
+        <h2 id="dashboard-summary-title">Employee performance reviews</h2>
+        <p class="completed-count" aria-live="polite">
+          Completed this year:
+          <strong>{{ isLoading() || errorMessage() ? '—' : completedReviews() }}</strong>
+          / {{ totalEmployees() }} employees
+        </p>
+        <p>One status per employee for {{ currentYear }}. Cancelled assignments do not count.</p>
       </div>
     </div>
 
     <div class="summary-grid" [attr.aria-busy]="isLoading()">
       <article class="summary-card">
-        <span class="summary-label">Total reviews</span>
-        <strong class="summary-value">{{ isLoading() || (errorMessage() && !selectedAssignmentId()) ? '—' : totalReviews() }}</strong>
-        <span class="summary-detail">All assigned reviews</span>
+        <span class="summary-label">Employees</span>
+        <strong class="summary-value">{{ totalEmployees() }}</strong>
+        <span class="summary-detail">Eligible employees</span>
       </article>
       <article class="summary-card">
-        <span class="summary-label">Not started</span>
-        <strong class="summary-value">{{ isLoading() || (errorMessage() && !selectedAssignmentId()) ? '—' : notStartedReviews() }}</strong>
-        <span class="summary-detail">Draft or published</span>
+        <span class="summary-label">Not assigned</span>
+        <strong class="summary-value">{{ isLoading() || errorMessage() ? '—' : unassignedEmployees() }}</strong>
+        <span class="summary-detail">No published review this year</span>
       </article>
       <article class="summary-card">
         <span class="summary-label">In progress</span>
-        <strong class="summary-value">{{ isLoading() || (errorMessage() && !selectedAssignmentId()) ? '—' : inProgressReviews() }}</strong>
-        <span class="summary-detail">Currently being reviewed</span>
+        <strong class="summary-value">{{ isLoading() || errorMessage() ? '—' : inProgressReviews() }}</strong>
+        <span class="summary-detail">Assigned, awaiting completion</span>
       </article>
       <article class="summary-card summary-card--completed">
         <span class="summary-label">Completed</span>
-        <strong class="summary-value">{{ isLoading() || (errorMessage() && !selectedAssignmentId()) ? '—' : completedReviews() }}</strong>
-        <span class="summary-detail">Finished reviews</span>
+        <strong class="summary-value">{{ isLoading() || errorMessage() ? '—' : completedReviews() }}</strong>
+        <span class="summary-detail">Fully completed reviews</span>
       </article>
     </div>
 
     @if (!isLoading() && !errorMessage()) {
       <div class="completion-overview">
         <div class="completion-copy">
-          <span>Review completion</span>
-          <strong>{{ completionPercentage() }}%</strong>
+          <span>Annual review progress</span>
+          <strong>{{ completionPercentage() }}% completed</strong>
         </div>
-        <div
-          class="completion-track"
-          role="progressbar"
-          [attr.aria-valuenow]="completionPercentage()"
-          aria-valuemin="0"
-          aria-valuemax="100"
-          aria-label="Review completion"
-        >
-          <div class="completion-fill" [style.width.%]="completionPercentage()"></div>
+        <div class="completion-track completion-track--segments"
+             role="progressbar" [attr.aria-valuenow]="completionPercentage()"
+             aria-valuemin="0" aria-valuemax="100"
+             aria-label="Employees with completed reviews this year">
+          <div class="completion-fill completion-fill--completed" [style.width.%]="completionPercentage()"></div>
+          <div class="completion-fill completion-fill--progress" [style.width.%]="inProgressPercentage()"></div>
+          <div class="completion-fill completion-fill--unassigned" [style.width.%]="unassignedPercentage()"></div>
         </div>
-        <p>Cancelled reviews are excluded from the completion rate.</p>
+        <div class="progress-legend" aria-label="Review statuses">
+          <span><i class="legend-dot legend-dot--completed"></i> Completed: {{ completedReviews() }}</span>
+          <span><i class="legend-dot legend-dot--progress"></i> In progress: {{ inProgressReviews() }}</span>
+          <span><i class="legend-dot legend-dot--unassigned"></i> Not assigned: {{ unassignedEmployees() }}</span>
+        </div>
       </div>
     }
   </section>
@@ -93,7 +103,7 @@
       <h2>Loading reviews...</h2>
       <p>Fetching your performance review assignments.</p>
     </div>
-  } @else if (assignments().length === 0 && !errorMessage()) {
+  } @else if (activeAssignments().length === 0 && !errorMessage()) {
 
     <div class="empty-state">
       <div class="empty-icon">✦</div>
@@ -112,10 +122,10 @@
       </a>
     </div>
 
-  } @else if (assignments().length > 0) {
+  } @else if (activeAssignments().length > 0) {
 
     <div class="reviews-list">
-      @for (assignment of assignments(); track assignment.id) {
+      @for (assignment of activeAssignments(); track assignment.id) {
         <article class="review-card">
 
           <div class="review-header">
@@ -165,10 +175,21 @@
           </div>
 
           <div class="review-actions">
+            @if (canFillManagerReview(assignment)) {
+              <a class="primary-button" [routerLink]="['/manager/reviews', assignment.id, 'fill']">
+                {{ managerResponse(assignment.id) ? 'Continue Manager Review' : 'Fill Manager Review' }}
+              </a>
+            } @else if (managerResponse(assignment.id)?.status === 'submitted') {
+              <span class="manager-review-done">Manager review submitted</span>
+            }
+            <a class="primary-button" [routerLink]="['/manager/reviews', assignment.id, 'overview']">
+              Overview
+            </a>
             <button
               type="button"
               class="secondary-button"
               [disabled]="
+                availablePeers(assignment).length === 0 ||
                 assignment.status === 'completed' ||
                 assignment.status === 'cancelled' ||
                 isSubmitting()
@@ -177,7 +198,65 @@
             >
               + Request Feedback
             </button>
+            @if (canCancelReview(assignment)) {
+              <button
+                type="button"
+                class="cancel-review-button"
+                [disabled]="cancellingAssignmentId() !== null"
+                (click)="askCancelReview(assignment)"
+              >
+                Cancel Review
+              </button>
+            }
           </div>
+
+          @if (canArchiveReview(assignment)) {
+            <div class="archive-action-row">
+              <button type="button" class="archive-review-button"
+                      [disabled]="archivingAssignmentId() !== null"
+                      (click)="askArchiveReview(assignment)">
+                Archive Review
+              </button>
+            </div>
+          }
+
+          @if (confirmArchiveId() === assignment.id) {
+            <div class="archive-confirmation" role="group" aria-label="Confirm review archival">
+              <div>
+                <strong>Move this review to Archived Reviews?</strong>
+                <p>Responses, feedback and AI summaries will be preserved. You can restore the review later.</p>
+              </div>
+              <div class="archive-confirmation-actions">
+                <button type="button" class="secondary-button"
+                        [disabled]="archivingAssignmentId() !== null"
+                        (click)="confirmArchiveId.set(null)">Keep Here</button>
+                <button type="button" class="archive-confirm-button"
+                        [disabled]="archivingAssignmentId() !== null"
+                        (click)="archiveReview(assignment)">
+                  {{ archivingAssignmentId() === assignment.id ? 'Archiving...' : 'Yes, Archive Review' }}
+                </button>
+              </div>
+            </div>
+          }
+
+          @if (confirmCancellationId() === assignment.id) {
+            <div class="cancel-confirmation" role="group" aria-label="Confirm review cancellation">
+              <div>
+                <strong>Cancel this performance review?</strong>
+                <p>It will no longer be active. Existing responses will be retained for the review history.</p>
+              </div>
+              <div class="cancel-confirmation-actions">
+                <button type="button" class="secondary-button"
+                        [disabled]="cancellingAssignmentId() !== null"
+                        (click)="confirmCancellationId.set(null)">Keep Review</button>
+                <button type="button" class="confirm-cancel-button"
+                        [disabled]="cancellingAssignmentId() !== null"
+                        (click)="cancelReview(assignment)">
+                  {{ cancellingAssignmentId() === assignment.id ? 'Cancelling...' : 'Yes, Cancel Review' }}
+                </button>
+              </div>
+            </div>
+          }
 
           @if (selectedAssignmentId() === assignment.id) {
             <form
@@ -206,6 +285,9 @@
                 </button>
               </div>
 
+              @if (availablePeers(assignment).length === 0) {
+                <p class="ai-summary-hint">All eligible colleagues have already been requested for this review.</p>
+              }
               <div class="feedback-fields">
 
                 <div class="field">
@@ -311,7 +393,7 @@
                 <button
                   type="submit"
                   class="primary-button"
-                  [disabled]="isSubmitting()"
+                  [disabled]="isSubmitting() || availablePeers(assignment).length === 0"
                 >
                   {{
                     isSubmitting()

@@ -3,10 +3,24 @@
     <div class="page-heading">
       <a routerLink="/manager/reviews" class="back-link">← Back to Manager Dashboard</a>
       <span class="eyebrow">PERFORMANCE MANAGEMENT</span>
-      <h1>Form Templates</h1>
-      <p>Create, edit, activate and archive review and peer feedback templates.</p>
+      <h1>{{ archivedView ? 'Archived Templates' : 'Form Templates' }}</h1>
+      <p>
+        {{ archivedView
+          ? 'Browse archived templates, restore them or delete unused ones.'
+          : 'Create, edit, activate and archive performance review and feedback templates.' }}
+      </p>
     </div>
-    <a routerLink="/manager/forms/new" class="primary-button">+ Create Template</a>
+
+    <nav class="header-actions" aria-label="Template navigation">
+      @if (archivedView) {
+        <a routerLink="/manager/forms" class="secondary-button">← Active Templates</a>
+      } @else {
+        <a routerLink="/manager/forms/archived" class="secondary-button">
+          Archived Templates ({{ archivedCount() }})
+        </a>
+        <a routerLink="/manager/forms/new" class="primary-button">+ Create Template</a>
+      }
+    </nav>
   </header>
 
   @if (loadError()) {
@@ -20,7 +34,7 @@
   }
 
   <div class="template-list">
-    @for (template of templates(); track template.id) {
+    @for (template of visibleTemplates(); track template.id) {
       <article class="template-card">
         <div class="template-card__top">
           <div>
@@ -43,17 +57,25 @@
         </div>
 
         <div class="template-actions">
-          <a class="action-link" [routerLink]="['/manager/forms', template.id, 'edit']">Edit</a>
-
-          @if (template.status === 'draft') {
+          @if (archivedView) {
             <button type="button" class="action-button action-button--activate"
-                    [disabled]="busyId() !== null" (click)="activateTemplate(template.id)">
-              Activate
+                    [disabled]="busyId() !== null"
+                    (click)="restoreTemplate(template.id)">
+              Restore as Draft
             </button>
-          }
+          } @else {
+            <a class="action-link" [routerLink]="['/manager/forms', template.id, 'edit']">Edit</a>
 
-          @if (template.status !== 'archived') {
-            <button type="button" class="action-button" [disabled]="busyId() !== null"
+            @if (template.status === 'draft') {
+              <button type="button" class="action-button action-button--activate"
+                      [disabled]="busyId() !== null"
+                      (click)="activateTemplate(template.id)">
+                Activate
+              </button>
+            }
+
+            <button type="button" class="action-button"
+                    [disabled]="busyId() !== null"
                     (click)="archiveTemplate(template.id)">
               Archive
             </button>
@@ -76,9 +98,18 @@
     } @empty {
       @if (!loadError()) {
         <div class="empty-state">
-          <h2>No templates yet</h2>
-          <p>Create a template to start building your review workflow.</p>
-          <a routerLink="/manager/forms/new" class="primary-button">+ Create Template</a>
+          @if (archivedView) {
+            <h2>No archived templates</h2>
+            <p>Archived templates will appear here.</p>
+            <a routerLink="/manager/forms" class="secondary-button">Back to Templates</a>
+          } @else {
+            <h2>No active or draft templates</h2>
+            <p>Create a template or restore one from the archive.</p>
+            <div class="empty-state__actions">
+              <a routerLink="/manager/forms/new" class="primary-button">+ Create Template</a>
+              <a routerLink="/manager/forms/archived" class="secondary-button">Archived Templates</a>
+            </div>
+          }
         </div>
       }
     }

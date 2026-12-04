@@ -1,10 +1,11 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { finalize } from 'rxjs';
+import { finalize, forkJoin } from 'rxjs';
 import { FormBuilder, Validators } from '@angular/forms';
 import { ReviewAssignmentService } from '../../../../core/services/review-assignment.service';
 import { FeedbackRequestService } from '../../../../core/services/feedback-request.service';
 import { FormTemplateService } from '../../../../core/services/form-template-service';
-import { ReviewAssignment } from '../../../../core/models/review-form.model';
+import { FeedbackRequest, ReviewAssignment, ReviewResponse } from '../../../../core/models/review-form.model';
+import { HttpClient } from '@angular/common/http';
 import { DEMO_USERS, DemoSessionService } from '../../../../core/services/demo-session.service';
 import { ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -28,25 +29,158 @@ export class ManagerReviewListComponent {
   readonly employees = DEMO_USERS.filter((user) => user.roles.includes('employee'));
   readonly currentUser = this.session.currentUser;
 
-  readonly totalReviews = computed(() => this.assignments().length);
-  readonly inProgressReviews = computed(
-    () => this.assignments().filter((review) => review.status === 'in_progress').length,
+  private readonly http = inject(HttpClient);
+  readonly currentYear = new Date().getFullYear();
+  readonly managerResponses = signal<ReviewResponse[]>([]);
+  readonly feedbackRequests = signal<FeedbackRequest[]>([]);
+
+
+  readonly activeAssignments = computed(() =>
+    this.assignments().filter(assignment => !assignment.archivedAt),
   );
-  readonly completedReviews = computed(
-    () => this.assignments().filter((review) => review.status === 'completed').length,
+
+  readonly archivedCount = computed(() =>
+    this.assignments().filter(assignment => !!assignment.archivedAt).length,
   );
-  readonly notStartedReviews = computed(
-    () =>
-      this.assignments().filter(
-        (review) => review.status === 'draft' || review.status === 'published',
-      ).length,
+
+  readonly yearAssignments = computed(() =>
+    this.assignments().filter((review) =>
+      review.managerId === this.currentUser()?.id &&
+      review.createdAt.slice(0, 4) === String(this.currentYear),
+    ),
   );
-  readonly completionPercentage = computed(() => {
-    const eligible = this.assignments().filter((review) => review.status !== 'cancelled').length;
-    return eligible === 0 ? 0 : Math.round((this.completedReviews() / eligible) * 100);
-  });
+
+  readonly employeeReviewStates = computed(() =>
+    this.employees.map((employee) => {
+      const assignment = this.yearAssignments()
+        .filter((review) => review.revieweeId === employee.id && review.status !== 'cancelled')
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+      const state: 'completed' | 'in_progress' | 'unassigned' = !assignment || assignment.status === 'draft'
+        ? 'unassigned'
+        : assignment.status === 'completed'
+          ? 'completed'
+          : 'in_progress';
+      return { employee, state, assignment };
+    }),
+  );
+
+  readonly totalEmployees = computed(() => this.employees.length);
+  readonly completedReviews = computed(() => this.employeeReviewStates().filter((item) => item.state === 'completed').length);
+  readonly inProgressReviews = computed(() => this.employeeReviewStates().filter((item) => item.state === 'in_progress').length);
+  readonly unassignedEmployees = computed(() => this.employeeReviewStates().filter((item) => item.state === 'unassigned').length);
+  readonly completionPercentage = computed(() =>
+    this.totalEmployees() === 0 ? 0 : Math.round(100 * this.completedReviews() / this.totalEmployees()),
+  );
+  readonly inProgressPercentage = computed(() =>
+    this.totalEmployees() === 0 ? 0 : Math.round(100 * this.inProgressReviews() / this.totalEmployees()),
+  );
+  readonly unassignedPercentage = computed(() =>
+    this.totalEmployees() === 0 ? 0 : Math.round(100 * this.unassignedEmployees() / this.totalEmployees()),
+  );
+
+  managerResponse(assignmentId: string): ReviewResponse | undefined {
+    return this.managerResponses().find((response) =>
+      response.reviewAssignmentId === assignmentId && response.respondentRole === 'manager',
+    );
+  }
+
+  canFillManagerReview(assignment: ReviewAssignment): boolean {
+    return assignment.managerId === this.currentUser()?.id &&
+      (assignment.status === 'published' || assignment.status === 'in_progress') &&
+      this.managerResponse(assignment.id)?.status !== 'submitted';
+  }
 
   readonly selectedAssignmentId = signal<string | null>(null);
+  readonly confirmCancellationId = signal<string | null>(null);
+  readonly confirmArchiveId = signal<string | null>(null);
+  readonly archivingAssignmentId = signal<string | null>(null);
+
+  canArchiveReview(assignment: ReviewAssignment): boolean {
+    return assignment.managerId === this.currentUser()?.id &&
+      !assignment.archivedAt &&
+      (assignment.status === 'completed' || assignment.status === 'cancelled');
+  }
+
+  askArchiveReview(assignment: ReviewAssignment): void {
+    if (!this.canArchiveReview(assignment) || this.archivingAssignmentId()) return;
+    this.errorMessage.set('');
+    this.confirmCancellationId.set(null);
+    this.selectedAssignmentId.set(null);
+    this.confirmArchiveId.set(assignment.id);
+  }
+
+  archiveReview(assignment: ReviewAssignment): void {
+    if (!this.canArchiveReview(assignment) ||
+        this.confirmArchiveId() !== assignment.id ||
+        this.archivingAssignmentId()) return;
+
+    this.archivingAssignmentId.set(assignment.id);
+    this.errorMessage.set('');
+    this.http.patch<ReviewAssignment>(
+      `http://localhost:3001/review-assignments/${assignment.id}`,
+      { archived: true },
+    ).pipe(finalize(() => this.archivingAssignmentId.set(null))).subscribe({
+      next: updated => {
+        this.assignments.update(items =>
+          items.map(item => item.id === updated.id ? updated : item),
+        );
+        this.confirmArchiveId.set(null);
+        this.successMessage.set(`Review for ${this.employeeName(assignment.revieweeId)} archived.`);
+      },
+      error: error => {
+        console.error('Failed to archive review:', error);
+        this.errorMessage.set(error.error?.error ?? 'Could not archive this review.');
+      },
+    });
+  }
+
+  readonly cancellingAssignmentId = signal<string | null>(null);
+
+  canCancelReview(assignment: ReviewAssignment): boolean {
+    return assignment.managerId === this.currentUser()?.id &&
+      assignment.status !== 'cancelled' &&
+      assignment.status !== 'completed';
+  }
+
+  askCancelReview(assignment: ReviewAssignment): void {
+    if (!this.canCancelReview(assignment) || this.cancellingAssignmentId()) return;
+    this.errorMessage.set('');
+    this.successMessage.set('');
+    this.selectedAssignmentId.set(null);
+    this.confirmCancellationId.set(assignment.id);
+  }
+
+  cancelReview(assignment: ReviewAssignment): void {
+    if (!this.canCancelReview(assignment) ||
+        this.confirmCancellationId() !== assignment.id ||
+        this.cancellingAssignmentId()) return;
+
+    this.cancellingAssignmentId.set(assignment.id);
+    this.errorMessage.set('');
+    this.http.patch<ReviewAssignment>(
+      `http://localhost:3001/review-assignments/${assignment.id}`,
+      { status: 'cancelled' },
+    ).pipe(finalize(() => this.cancellingAssignmentId.set(null))).subscribe({
+      next: updated => {
+        this.assignments.update(items =>
+          items.map(item => item.id === updated.id ? updated : item),
+        );
+        this.feedbackRequests.update(items => items.map(item =>
+          item.reviewAssignmentId === assignment.id &&
+          (item.status === 'pending' || item.status === 'in_progress')
+            ? { ...item, status: 'cancelled' as const }
+            : item,
+        ));
+        this.confirmCancellationId.set(null);
+        this.successMessage.set(`Review for ${this.employeeName(assignment.revieweeId)} cancelled.`);
+      },
+      error: error => {
+        console.error('Failed to cancel review:', error);
+        this.errorMessage.set(error.error?.error ?? 'Could not cancel this review.');
+      },
+    });
+  }
+
   readonly isLoading = signal(false);
   readonly isSubmitting = signal(false);
   readonly errorMessage = signal('');
@@ -62,15 +196,22 @@ export class ManagerReviewListComponent {
 
     this.templateService.loadTemplates();
 
-    this.assignmentService
-      .getAssignments()
+    forkJoin({
+      assignments: this.assignmentService.getAssignments(),
+      responses: this.http.get<ReviewResponse[]>('http://localhost:3001/review-responses', {
+        params: { respondentRole: 'manager' },
+      }),
+      feedbackRequests: this.feedbackRequestService.getRequests(),
+    })
       .pipe(finalize(() => this.isLoading.set(false)))
       .subscribe({
-        next: (assignments) => {
+        next: ({ assignments, responses, feedbackRequests }) => {
           this.assignments.set(assignments);
+          this.managerResponses.set(responses);
+          this.feedbackRequests.set(feedbackRequests);
         },
         error: (error) => {
-          console.error('Failed to load reviews:', error);
+          console.error('Failed to load manager dashboard:', error);
           this.errorMessage.set('Could not load performance reviews.');
         },
       });
@@ -90,6 +231,10 @@ export class ManagerReviewListComponent {
     }
 
     const { feedbackTemplateId, respondentId } = this.feedbackForm.getRawValue();
+    if (!this.availablePeersForAssignment(assignmentId).some(employee => employee.id === respondentId)) {
+      this.errorMessage.set('This employee has already been requested for this review.');
+      return;
+    }
 
     this.isSubmitting.set(true);
     this.errorMessage.set('');
@@ -103,7 +248,8 @@ export class ManagerReviewListComponent {
       })
       .pipe(finalize(() => this.isSubmitting.set(false)))
       .subscribe({
-        next: () => {
+        next: (createdRequest) => {
+          this.feedbackRequests.update(items => [...items, createdRequest]);
           this.selectedAssignmentId.set(null);
           this.feedbackForm.reset();
           this.successMessage.set('Feedback request sent successfully.');
@@ -121,8 +267,23 @@ export class ManagerReviewListComponent {
     this.selectedAssignmentId.set(assignmentId);
   }
 
+  availablePeersForAssignment(assignmentId: string) {
+    const assignment = this.assignments().find(item => item.id === assignmentId);
+    if (!assignment) return [];
+    const alreadyRequested = new Set(
+      this.feedbackRequests()
+        .filter(request => request.reviewAssignmentId === assignmentId)
+        .map(request => request.respondentId),
+    );
+    return this.employees.filter(employee =>
+      employee.id !== assignment.revieweeId &&
+      employee.id !== assignment.managerId &&
+      !alreadyRequested.has(employee.id),
+    );
+  }
+
   availablePeers(assignment: ReviewAssignment) {
-    return this.employees.filter((employee) => employee.id !== assignment.revieweeId);
+    return this.availablePeersForAssignment(assignment.id);
   }
 
   employeeName(id: string): string {

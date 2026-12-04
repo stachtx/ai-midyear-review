@@ -1,0 +1,51 @@
+<main class="preview-page">
+  <div class="preview-container">
+    <a class="back-link" routerLink="/employee">← Back to My Dashboard</a>
+
+    @if (isLoading()) {
+      <section class="state" role="status">Loading your response...</section>
+    } @else if (errorMessage()) {
+      <section class="state state--error" role="alert">
+        <h1>Response unavailable</h1>
+        <p>{{ errorMessage() }}</p>
+      </section>
+    } @else {
+      <header class="preview-header">
+        <span class="eyebrow">EMPLOYEE WORKSPACE · READ ONLY</span>
+        <h1>{{ title() }}</h1>
+        <p>{{ description() || subject() }}</p>
+        <div class="preview-meta">
+          <span class="status-pill">{{ responseStatus() }}</span>
+          @if (submittedAt()) {
+            <span>Submitted: {{ submittedAt()!.slice(0, 10) }}</span>
+          }
+        </div>
+      </header>
+
+      <section class="answers" aria-label="Your saved answers">
+        <h2>{{ subject() }}</h2>
+        @for (question of questions(); track question.id; let i = $index) {
+          <article class="answer-card">
+            <div class="question-heading">
+              <span class="question-number">{{ i + 1 }}</span>
+              <h3>{{ question.title }}</h3>
+            </div>
+            @if (question.description) {
+              <p class="question-description">{{ question.description }}</p>
+            }
+            <div class="answer-value" [class.answer-value--empty]="answerFor(question.id) === 'Not answered'">
+              {{ answerFor(question.id) }}
+            </div>
+          </article>
+        } @empty {
+          <div class="state">No questions in this assignment.</div>
+        }
+      </section>
+
+      <footer class="preview-footer">
+        <span>This view is read-only. Submitted responses cannot be edited.</span>
+        <a routerLink="/employee" class="return-button">Back to Dashboard</a>
+      </footer>
+    }
+  </div>
+</main>

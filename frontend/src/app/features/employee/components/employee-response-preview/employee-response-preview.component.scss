@@ -1,0 +1,28 @@
+
+:host { display: block; }
+.preview-page { min-height: 100vh; padding: clamp(20px, 3vw, 40px); background: #f8fafc; color: #0f172a; }
+.preview-container { max-width: 860px; margin: 0 auto; }
+.back-link { display: inline-flex; margin-bottom: 24px; color: #2563eb; font-size: 13px; font-weight: 700; text-decoration: none; }
+.back-link:hover { text-decoration: underline; }
+.back-link:focus-visible, .return-button:focus-visible { outline: 3px solid #93c5fd; outline-offset: 3px; }
+.preview-header { margin-bottom: 28px; }
+.eyebrow { color: #2563eb; font-size: 11px; font-weight: 800; letter-spacing: 0.12em; }
+h1 { margin: 10px 0 8px; font-size: clamp(26px, 3vw, 36px); letter-spacing: -0.035em; }
+.preview-header p { color: #64748b; line-height: 1.65; }
+.preview-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; color: #64748b; font-size: 12px; }
+.status-pill { border: 1px solid #bfdbfe; border-radius: 999px; padding: 6px 12px; background: #eff6ff; color: #1d4ed8; font-weight: 700; text-transform: capitalize; }
+.answers { display: grid; gap: 14px; }
+.answers > h2 { margin: 0 0 5px; font-size: 19px; }
+.answer-card { padding: clamp(18px, 3vw, 26px); border: 1px solid #e2e8f0; border-radius: 15px; background: #fff; box-shadow: 0 3px 15px rgba(15, 23, 42, .025); }
+.question-heading { display: flex; align-items: center; gap: 12px; }
+.question-number { display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 9px; background: #eff6ff; color: #2563eb; font-size: 13px; font-weight: 750; }
+h3 { margin: 0; font-size: 16px; }
+.question-description { margin: 11px 0 0 44px; color: #64748b; font-size: 13px; }
+.answer-value { margin: 18px 0 0 44px; white-space: pre-wrap; overflow-wrap: anywhere; color: #334155; line-height: 1.65; }
+.answer-value--empty { color: #94a3b8; font-style: italic; }
+.preview-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-top: 24px; color: #64748b; font-size: 12px; }
+.return-button { display: inline-flex; align-items: center; justify-content: center; padding: 11px 16px; border-radius: 9px; background: #2563eb; color: #fff; font-weight: 700; text-decoration: none; }
+.return-button:hover { background: #1d4ed8; }
+.state { padding: 35px; border: 1px solid #cbd5e1; border-radius: 14px; background: #fff; text-align: center; }
+.state--error { color: #b91c1c; border-color: #fecaca; }
+@media (max-width: 600px) { .preview-page { padding: 18px 14px; } .question-description, .answer-value { margin-left: 0; } }

@@ -1,0 +1,150 @@
+<main class="overview-page">
+  <header class="page-header">
+    <div>
+      <a routerLink="/manager/reviews" class="back-link">← Back to Manager Dashboard</a>
+      <span class="eyebrow">MANAGER WORKSPACE · PERFORMANCE REVIEW</span>
+      <h1>Review Overview</h1>
+      @if (assignment(); as review) {
+        <p>{{ personName(review.revieweeId) }} · {{ review.templateSnapshot.name }}</p>
+      }
+    </div>
+    @if (assignment(); as review) {
+      <span class="status-badge">{{ review.status }}</span>
+    }
+  </header>
+
+  @if (errorMessage()) {
+    <div class="notice notice--error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  @if (isLoading()) {
+    <section class="state-card" role="status">Loading review details...</section>
+  } @else if (details(); as data) {
+    <section class="overview-sections" aria-label="Assessment answers">
+      <details class="accordion-card" open>
+        <summary>
+          <span class="section-number">01</span>
+          <span class="section-heading"><strong>Manager Review</strong><small>Manager's assessment</small></span>
+          <span class="response-status">{{ managerResponse()?.status ?? 'Not started' }}</span>
+        </summary>
+        <div class="accordion-content">
+          @if (managerResponse(); as response) {
+            @for (question of questionsFor('manager'); track question.id) {
+              <div class="answer-item">
+                <h3>{{ question.title }}</h3>
+                <p>{{ answerText(response.answers, question.id) }}</p>
+              </div>
+            } @empty {
+              <p class="muted">This template has no questions for the Manager.</p>
+            }
+          } @else {
+            <p class="muted">Manager has not started the review yet.</p>
+          }
+          @if (data.assignment.status !== 'cancelled' && data.assignment.status !== 'draft' && managerResponse()?.status !== 'submitted') {
+            <a class="action-link" [routerLink]="['/manager/reviews', data.assignment.id, 'fill']">
+              {{ managerResponse() ? 'Continue Manager Review' : 'Fill Manager Review' }}
+            </a>
+          }
+        </div>
+      </details>
+
+      <details class="accordion-card">
+        <summary>
+          <span class="section-number">02</span>
+          <span class="section-heading"><strong>Employee Self-Assessment</strong><small>{{ personName(data.assignment.revieweeId) }}</small></span>
+          <span class="response-status">{{ employeeResponse()?.status ?? 'Not started' }}</span>
+        </summary>
+        <div class="accordion-content">
+          @if (employeeResponse(); as response) {
+            @for (question of questionsFor('reviewee'); track question.id) {
+              <div class="answer-item">
+                <h3>{{ question.title }}</h3>
+                <p>{{ answerText(response.answers, question.id) }}</p>
+              </div>
+            } @empty {
+              <p class="muted">This template has no self-assessment questions.</p>
+            }
+          } @else {
+            <p class="muted">The employee has not started the self-assessment yet.</p>
+          }
+        </div>
+      </details>
+
+      <details class="accordion-card">
+        <summary>
+          <span class="section-number">03</span>
+          <span class="section-heading"><strong>Peer Feedback</strong><small>Responses from colleagues</small></span>
+          <span class="response-status">{{ data.feedbackRequests.length }} requested</span>
+        </summary>
+        <div class="accordion-content feedback-list">
+          @for (request of data.feedbackRequests; track request.id) {
+            <details class="peer-card">
+              <summary>
+                <strong>{{ personName(request.respondentId) }}</strong>
+                <span class="response-status">{{ feedbackResponse(request.id)?.status ?? request.status }}</span>
+              </summary>
+              <div class="peer-answers">
+                @if (feedbackResponse(request.id); as response) {
+                  @for (question of peerQuestions(request); track question.id) {
+                    <div class="answer-item">
+                      <h3>{{ question.title }}</h3>
+                      <p>{{ answerText(response.answers, question.id) }}</p>
+                    </div>
+                  } @empty {
+                    <p class="muted">No questions in this feedback template.</p>
+                  }
+                } @else {
+                  <p class="muted">Feedback has not been submitted yet.</p>
+                }
+              </div>
+            </details>
+          } @empty {
+            <p class="muted">No peer feedback has been requested for this review.</p>
+          }
+        </div>
+      </details>
+    </section>
+
+    <section class="ai-section" aria-labelledby="ai-title">
+      <div class="ai-section-header">
+        <div>
+          <span class="eyebrow">AI-POWERED INSIGHTS</span>
+          <h2 id="ai-title">AI Performance Summary</h2>
+          <p>Generate one combined summary from submitted Manager, employee and peer answers.</p>
+        </div>
+        <button type="button" class="primary-button"
+          [disabled]="isGenerating() || !hasSubmittedAnswers() || data.assignment.status === 'cancelled'"
+          (click)="generateSummary()">
+          {{ isGenerating() ? 'Generating...' : summary() ? 'Regenerate AI Summary' : 'Generate AI Summary' }}
+        </button>
+      </div>
+
+      @if (!hasSubmittedAnswers()) {
+        <p class="muted">At least one submitted response is required to generate a summary.</p>
+      }
+      @if (summaryError()) {
+        <p class="notice notice--error" role="alert">{{ summaryError() }}</p>
+      }
+      @if (summary(); as result) {
+        <div class="summary-result" aria-live="polite">
+          <div class="summary-meta">
+            <span>Generated: {{ result.generatedAt.slice(0, 10) }}</span>
+            <span>Status: {{ result.status }}</span>
+            @if (result.modelName) { <span>Model: {{ result.modelName }}</span> }
+          </div>
+          <h3>Overall summary</h3>
+          <p class="overall-summary">{{ result.content.overallSummary }}</p>
+          <div class="summary-columns">
+            <section><h3>Achievements</h3><ul>@for (item of result.content.achievements; track $index) { <li>{{ item }}</li> } @empty { <li>No achievements identified.</li> }</ul></section>
+            <section><h3>Strengths</h3><ul>@for (item of result.content.strengths; track $index) { <li>{{ item }}</li> } @empty { <li>No strengths identified.</li> }</ul></section>
+            <section><h3>Development areas</h3><ul>@for (item of result.content.developmentAreas; track $index) { <li>{{ item }}</li> } @empty { <li>No development areas identified.</li> }</ul></section>
+            <section><h3>Future goals</h3><ul>@for (item of result.content.futureGoals; track $index) { <li>{{ item }}</li> } @empty { <li>No future goals identified.</li> }</ul></section>
+          </div>
+          <p class="muted">AI-generated draft. Verify accuracy before using it in a performance decision.</p>
+        </div>
+      } @else {
+        <div class="summary-empty">No AI summary generated yet.</div>
+      }
+    </section>
+  }
+</main>

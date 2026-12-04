@@ -5,6 +5,7 @@ import { finalize, forkJoin } from 'rxjs';
 
 import {
   FeedbackRequest,
+  FeedbackResponse,
   ReviewAssignment,
   ReviewResponse,
 } from '../../../../core/models/review-form.model';
@@ -30,6 +31,7 @@ export class EmployeeDashboardComponent implements OnInit {
   readonly assignments = signal<ReviewAssignment[]>([]);
   readonly feedbackRequests = signal<FeedbackRequest[]>([]);
   readonly reviewResponses = signal<ReviewResponse[]>([]);
+  readonly feedbackResponses = signal<FeedbackResponse[]>([]);
   readonly isLoading = signal(false);
   readonly errorMessage = signal('');
 
@@ -59,19 +61,35 @@ export class EmployeeDashboardComponent implements OnInit {
       reviewResponses: this.http.get<ReviewResponse[]>(`${this.apiUrl}/review-responses`, {
         params: { respondentId: user.id, respondentRole: 'reviewee' },
       }),
+      feedbackResponses: this.http.get<FeedbackResponse[]>(`${this.apiUrl}/feedback-responses`, {
+        params: { respondentId: user.id },
+      }),
     })
       .pipe(finalize(() => this.isLoading.set(false)))
       .subscribe({
-        next: ({ assignments, feedbackRequests, reviewResponses }) => {
+        next: ({ assignments, feedbackRequests, reviewResponses, feedbackResponses }) => {
           this.assignments.set(assignments);
           this.feedbackRequests.set(feedbackRequests);
           this.reviewResponses.set(reviewResponses);
+          this.feedbackResponses.set(feedbackResponses);
         },
         error: (error) => {
           console.error('Failed to load employee dashboard:', error);
           this.errorMessage.set('Could not load your tasks. Check the backend and demo session.');
         },
       });
+  }
+
+  hasReviewResponse(assignmentId: string): boolean {
+    return this.reviewResponses().some((response) => response.reviewAssignmentId === assignmentId);
+  }
+
+  hasFeedbackResponse(requestId: string): boolean {
+    return this.feedbackResponses().some(
+      (response) =>
+        response.feedbackRequestId === requestId &&
+        response.respondentId === this.currentUser()?.id,
+    );
   }
 
   isReviewSubmitted(assignmentId: string): boolean {

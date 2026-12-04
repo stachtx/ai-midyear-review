@@ -84,11 +84,13 @@ export interface ReviewAssignment {
   managerId: string;
   assignedById: string;
   status: AssignmentStatus;
-  createdAt: ISODateTime;
-  publishedAt: ISODateTime | null;
-  dueDate?: ISODate;
-  completedAt: ISODateTime | null;
-  managerReviewSharedAt: ISODateTime | null;
+  createdAt: string;
+  publishedAt: string | null;
+  dueDate?: string;
+  completedAt: string | null;
+  managerReviewSharedAt: string | null;
+
+  archivedAt?: string | null;
 }
 
 export type FormAnswer =

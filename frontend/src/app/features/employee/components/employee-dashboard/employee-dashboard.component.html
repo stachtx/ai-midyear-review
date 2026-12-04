@@ -100,6 +100,12 @@
                 </div>
 
                 <div class="task-actions">
+                  @if (hasReviewResponse(assignment.id)) {
+                    <a class="task-button task-button--outline"
+                       [routerLink]="['/employee/reviews', assignment.id, 'view']">
+                      View Self-Assessment
+                    </a>
+                  }
                   @if (assignment.status !== 'cancelled' && assignment.status !== 'draft' && !isReviewSubmitted(assignment.id)) {
                     <a class="task-button" [routerLink]="['/employee/reviews', assignment.id, 'fill']">
                       {{ hasReviewDraft(assignment.id) ? 'Continue Self-Assessment' : 'Fill Self-Assessment' }}
@@ -175,6 +181,12 @@
                 </div>
 
                 <div class="task-actions">
+                  @if (hasFeedbackResponse(request.id)) {
+                    <a class="task-button task-button--outline"
+                       [routerLink]="['/employee/feedback', request.id, 'view']">
+                      View My Feedback
+                    </a>
+                  }
                   @if (request.status === 'pending' || request.status === 'in_progress') {
                     <a class="task-button" [routerLink]="['/employee/feedback', request.id, 'fill']">
                       {{ request.status === 'in_progress' ? 'Continue Feedback' : 'Give Feedback' }}

@@ -75,6 +75,67 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'manager/reviews/:id/fill',
+    loadComponent: () =>
+      import('./features/reviews/components/manager-review-form/manager-review-form.component').then(
+        (m) => m.ManagerReviewFormComponent,
+      ),
+  },
+  {
+    path: 'manager/reviews/:id/overview',
+    loadComponent: () =>
+      import('./features/reviews/components/review-overview/review-overview.component').then(
+        (m) => m.ReviewOverviewComponent,
+      ),
+  },
+  {
+    path: 'manager/reviews/archived',
+    loadComponent: () =>
+      import('./features/reviews/components/archived-review-list/archived-review-list.component').then(
+        (m) => m.ArchivedReviewListComponent,
+      ),
+  },
+  {
+    path: 'employee/reviews/:id/fill',
+    data: { mode: 'review' },
+    loadComponent: () =>
+      import('./features/employee/components/employee-task-form/employee-task-form.component').then(
+        (m) => m.EmployeeTaskFormComponent,
+      ),
+  },
+  {
+    path: 'employee/feedback/:id/fill',
+    data: { mode: 'feedback' },
+    loadComponent: () =>
+      import('./features/employee/components/employee-task-form/employee-task-form.component').then(
+        (m) => m.EmployeeTaskFormComponent,
+      ),
+  },
+  {
+    path: 'employee/reviews/:id/view',
+    data: { mode: 'review' },
+    loadComponent: () =>
+      import('./features/employee/components/employee-response-preview/employee-response-preview.component').then(
+        (m) => m.EmployeeResponsePreviewComponent,
+      ),
+  },
+  {
+    path: 'employee/feedback/:id/view',
+    data: { mode: 'feedback' },
+    loadComponent: () =>
+      import('./features/employee/components/employee-response-preview/employee-response-preview.component').then(
+        (m) => m.EmployeeResponsePreviewComponent,
+      ),
+  },
+  {
+    path: 'manager/forms/archived',
+    data: { archivedView: true },
+    loadComponent: () =>
+      import('./features/forms/components/form-template-list/form-template-list.component').then(
+        (m) => m.FormTemplateListComponent,
+      ),
+  },
+  {
     path: '**',
     redirectTo: '',
   },

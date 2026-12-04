@@ -1,0 +1,52 @@
+<main class="archive-page">
+  <header class="archive-header">
+    <div>
+      <a routerLink="/manager/reviews" class="back-link">← Back to Manager Dashboard</a>
+      <span class="eyebrow">MANAGER WORKSPACE</span>
+      <h1>Archived Reviews</h1>
+      <p>Completed and cancelled reviews kept for your records.</p>
+    </div>
+    <span class="count-badge">{{ archivedReviews().length }} archived</span>
+  </header>
+
+  @if (successMessage()) { <p class="notice notice--success" role="status">{{ successMessage() }}</p> }
+  @if (errorMessage()) { <p class="notice notice--error" role="alert">{{ errorMessage() }}</p> }
+
+  @if (isLoading()) {
+    <section class="empty-state" role="status">Loading archived reviews...</section>
+  } @else if (archivedReviews().length === 0 && !errorMessage()) {
+    <section class="empty-state">
+      <h2>No archived reviews</h2>
+      <p>When you archive a completed or cancelled review, it will appear here.</p>
+      <a routerLink="/manager/reviews" class="primary-button">Back to Dashboard</a>
+    </section>
+  } @else {
+    <section class="archive-list" aria-label="Archived performance reviews">
+      @for (assignment of archivedReviews(); track assignment.id) {
+        <article class="archive-card">
+          <div class="archive-card-heading">
+            <div>
+              <h2>{{ employeeName(assignment.revieweeId) }}</h2>
+              <p>{{ assignment.templateSnapshot.name }}</p>
+            </div>
+            <span class="status-badge" [class.status-badge--completed]="assignment.status === 'completed'">
+              {{ assignment.status }}
+            </span>
+          </div>
+          <div class="archive-meta">
+            <span>Assigned: {{ assignment.createdAt.slice(0, 10) }}</span>
+            <span>Archived: {{ assignment.archivedAt?.slice(0, 10) }}</span>
+          </div>
+          <div class="archive-actions">
+            <a class="primary-button" [routerLink]="['/manager/reviews', assignment.id, 'overview']">Overview</a>
+            <button type="button" class="secondary-button"
+                    [disabled]="restoringId() !== null"
+                    (click)="restoreReview(assignment)">
+              {{ restoringId() === assignment.id ? 'Restoring...' : 'Restore Review' }}
+            </button>
+          </div>
+        </article>
+      }
+    </section>
+  }
+</main>

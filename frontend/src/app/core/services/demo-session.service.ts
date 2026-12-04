@@ -26,6 +26,14 @@ export const DEMO_USERS: UserProfile[] = [
     roles: ['employee'],
     createdAt: '2026-01-01T00:00:00.000Z',
   },
+  {
+    id: 'mock-employee-3',
+    email: 'employee3@reviewhub.demo',
+    firstName: 'Employee',
+    lastName: 'Three',
+    roles: ['employee'],
+    createdAt: '2026-01-01T00:00:00.000Z',
+  },
 ];
 
 @Injectable({ providedIn: 'root' })

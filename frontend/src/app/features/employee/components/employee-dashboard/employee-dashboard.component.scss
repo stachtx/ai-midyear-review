@@ -436,3 +436,40 @@
     justify-content: flex-start;
   }
 }
+
+.task-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.task-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  text-align: center;
+
+  &:hover:not(:disabled) {
+    background: #1d4ed8;
+    color: #fff;
+  }
+
+  &:focus-visible {
+    outline: 3px solid #93c5fd;
+    outline-offset: 3px;
+  }
+
+  &--outline {
+    color: #1d4ed8;
+    border-color: #bfdbfe;
+    background: #eff6ff;
+
+    &:hover:not(:disabled) {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+  }
+}

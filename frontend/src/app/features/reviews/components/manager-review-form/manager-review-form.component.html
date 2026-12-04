@@ -1,0 +1,82 @@
+<main class="manager-form-page">
+  <header class="page-header">
+    <a class="back-link" routerLink="/manager/reviews">← Back to Manager Dashboard</a>
+    <span class="eyebrow">MANAGER WORKSPACE · PERFORMANCE REVIEW</span>
+    <h1>{{ title() }}</h1>
+    @if (description()) { <p>{{ description() }}</p> }
+  </header>
+
+  @if (errorMessage()) {
+    <div class="notice notice--error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  @if (isLoading()) {
+    <section class="state-card" role="status">Loading manager review...</section>
+  } @else if (questions().length > 0) {
+    @if (isSubmitted()) {
+      <div class="notice notice--success">Your manager review has been submitted and cannot be edited.</div>
+    } @else if (isUnavailable()) {
+      <div class="notice notice--error">This review is no longer available.</div>
+    }
+
+    <form [formGroup]="reviewForm" (ngSubmit)="submit()">
+      <section formGroupName="answers" class="questions">
+        @for (question of questions(); track question.id; let i = $index) {
+          <article class="question-card">
+            <div class="question-heading">
+              <span class="question-number">{{ i + 1 }}</span>
+              <div>
+                <h2 [id]="'q-' + question.id">{{ question.title }} @if (question.required) { <span class="required-mark">*</span> }</h2>
+                @if (question.description) { <p>{{ question.description }}</p> }
+              </div>
+            </div>
+            @switch (question.questionType) {
+              @case ('text') {
+                <textarea [formControlName]="question.id" [attr.aria-labelledby]="'q-' + question.id" rows="5" maxlength="4000" placeholder="Write your assessment..."></textarea>
+              }
+              @case ('rating') {
+                <div class="rating-options" role="group" [attr.aria-labelledby]="'q-' + question.id">
+                  @for (rating of ratingValues(question); track rating) {
+                    <label>
+                      <input type="radio" [formControlName]="question.id" [value]="rating" />
+                      <span>{{ rating }}</span>
+                    </label>
+                  }
+                </div>
+                <div class="rating-labels">
+                  <span>{{ question.ratingScale.minLabel || 'Low' }}</span>
+                  <span>{{ question.ratingScale.maxLabel || 'High' }}</span>
+                </div>
+              }
+              @case ('single-choice') {
+                <div class="choice-options" role="group" [attr.aria-labelledby]="'q-' + question.id">
+                  @for (option of question.options; track option) {
+                    <label>
+                      <input type="radio" [formControlName]="question.id" [value]="option" />
+                      <span>{{ option }}</span>
+                    </label>
+                  }
+                </div>
+              }
+            }
+            @if (answers.controls[question.id]?.invalid && answers.controls[question.id]?.touched) {
+              <p class="validation-error" role="alert">Please complete this question.</p>
+            }
+          </article>
+        }
+      </section>
+      @if (!isSubmitted() && !isUnavailable()) {
+        <footer class="form-actions">
+          <span class="form-hint">* Required question</span>
+          <div class="action-buttons">
+            <a class="btn-secondary" routerLink="/manager/reviews">Cancel</a>
+            <button type="button" class="btn-secondary" [disabled]="isSaving()" (click)="saveDraft()">Save Draft</button>
+            <button type="submit" class="btn-primary" [disabled]="isSaving()">{{ isSaving() ? 'Saving...' : 'Submit Manager Review' }}</button>
+          </div>
+        </footer>
+      }
+    </form>
+  } @else if (!errorMessage()) {
+    <section class="state-card">This assignment has no questions for the manager role.</section>
+  }
+</main>

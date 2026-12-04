@@ -14,6 +14,7 @@ function addNotification(db, recipientId, actorId, type, title, message, resourc
   db.notifications.push({id:newId(),recipientId,actorId,type,title,message,resourceType,resourceId,isRead:false,createdAt:now(),readAt:null});
 }
 function statusForResponses(db, assignment) {
+  if (assignment.status === 'cancelled') return;
   const related = db.reviewResponses.filter((r) => r.reviewAssignmentId === assignment.id);
   const hasManager = related.some((r) => r.respondentRole === 'manager' && only(r));
   const hasEmployee = related.some((r) => r.respondentRole === 'reviewee' && only(r));
@@ -61,6 +62,20 @@ export function domainRouter(store) {
     send(res,u ?? fail(404,'Not found'));
   }));
   list('/templates','templates');
+  router.get('/templates/usage', asyncRoute(async(req,res) => {
+    const result = await store.read((db) => {
+      const user = actor(db,req,'manager');
+      if (user.error) return user;
+      const usage = {};
+      for (const template of db.templates) {
+        const reviewAssignments = db.reviewAssignments.filter((item) => item.templateId === template.id).length;
+        const feedbackRequests = db.feedbackRequests.filter((item) => item.feedbackTemplateId === template.id).length;
+        usage[template.id] = { reviewAssignments, feedbackRequests, total: reviewAssignments + feedbackRequests };
+      }
+      return usage;
+    });
+    send(res,result);
+  }));
   get('/templates/:id','templates');
   router.post('/templates', asyncRoute(async(req,res) => {
     const result = await store.transaction((db) => {
@@ -84,6 +99,23 @@ export function domainRouter(store) {
       const error=validateTemplate(next);if(error)return {...fail(400,error),changed:false};
       Object.assign(old,next);return {entity:old};
     });send(res,result);
+  }));
+  router.delete('/templates/:id', asyncRoute(async(req,res) => {
+    const result = await store.transaction((db) => {
+      const user = actor(db,req,'manager');
+      if (user.error) return { ...user, changed:false };
+      const index = db.templates.findIndex((template) => template.id === req.params.id);
+      if (index < 0) return { ...fail(404,'Template not found'), changed:false };
+      const usedByReview = db.reviewAssignments.some((item) => item.templateId === req.params.id);
+      const usedByFeedback = db.feedbackRequests.some((item) => item.feedbackTemplateId === req.params.id);
+      if (usedByReview || usedByFeedback) {
+        return { ...fail(409,'Template has already been assigned and cannot be deleted'), changed:false };
+      }
+      db.templates.splice(index, 1);
+      return { entity:{ deleted:true } };
+    });
+    if (result?.error) return send(res,result);
+    return res.status(204).end();
   }));
   // JSON Server compatibility for old Angular code, no new writes should target /responses.
   list('/responses','responses');
@@ -109,7 +141,7 @@ export function domainRouter(store) {
       if(!isEmployee(db,revieweeId)||revieweeId===user.id)return {...fail(400,'Select an employee'),changed:false};
       if(!validateDueDate(dueDate))return {...fail(400,'Invalid dueDate'),changed:false};
       const id=newId();
-      const entity={id,templateId,templateSnapshot:templateSnapshot(template),revieweeId,managerId:user.id,assignedById:user.id,status:'published',createdAt:now(),publishedAt:now(),...(dueDate?{dueDate}:{}),completedAt:null,managerReviewSharedAt:null};
+      const entity={id,templateId,templateSnapshot:templateSnapshot(template),revieweeId,managerId:user.id,assignedById:user.id,status:'published',archivedAt:null,createdAt:now(),publishedAt:now(),...(dueDate?{dueDate}:{}),completedAt:null,managerReviewSharedAt:null};
       db.reviewAssignments.push(entity);
       addNotification(db,revieweeId,user.id,'review_published','New performance review','A performance review was assigned to you','review_assignment',id);
       return {entity};
@@ -120,12 +152,28 @@ export function domainRouter(store) {
       const user=actor(db,req,'manager');if(user.error)return {...user,changed:false};
       const item=find(db,'reviewAssignments',req.params.id);if(!item)return {...fail(404,'Not found'),changed:false};
       if(item.managerId!==user.id)return {...fail(403,'Forbidden'),changed:false};
-      if(!obj(req.body)||Object.keys(req.body).some(k=>!['dueDate','status','managerReviewSharedAt'].includes(k)))return {...fail(400,'Invalid patch'),changed:false};
+      if(!obj(req.body)||Object.keys(req.body).some(k=>!['dueDate','status','managerReviewSharedAt','archived'].includes(k)))return {...fail(400,'Invalid patch'),changed:false};
       if('dueDate'in req.body&&!validateDueDate(req.body.dueDate))return {...fail(400,'Invalid dueDate'),changed:false};
       if('status'in req.body && req.body.status!=='cancelled')return {...fail(400,'Only cancellation supported via status patch'),changed:false};
       if('managerReviewSharedAt'in req.body && req.body.managerReviewSharedAt!=='now')return {...fail(400,'Set managerReviewSharedAt to "now"'),changed:false};
+      if ('archived' in req.body) {
+        if (typeof req.body.archived !== 'boolean') return {...fail(400,'archived must be a boolean'),changed:false};
+        if (Object.keys(req.body).length !== 1) return {...fail(400,'Archive must be a separate request'),changed:false};
+        if (req.body.archived && !['completed','cancelled'].includes(item.status))
+          return {...fail(409,'Only completed or cancelled reviews can be archived'),changed:false};
+        if (req.body.archived === !!item.archivedAt)
+          return {...fail(409,'Review already has the requested archive state'),changed:false};
+        item.archivedAt = req.body.archived ? now() : null;
+        return {entity:item};
+      }
       if(item.status==='cancelled')return {...fail(409,'Assignment cancelled'),changed:false};
-      if(req.body.status==='cancelled')item.status='cancelled';
+      if(req.body.status==='cancelled') {
+        if(item.status==='completed')return {...fail(409,'Completed review cannot be cancelled'),changed:false};
+        item.status='cancelled';
+        for (const request of db.feedbackRequests.filter(r=>r.reviewAssignmentId===item.id)) {
+          if(request.status==='pending'||request.status==='in_progress') request.status='cancelled';
+        }
+      }
       if('dueDate'in req.body)item.dueDate=req.body.dueDate;
       if(req.body.managerReviewSharedAt==='now')item.managerReviewSharedAt=now();
       return {entity:item};
@@ -163,6 +211,7 @@ export function domainRouter(store) {
       if(!['draft','in_progress','submitted'].includes(status))return {...fail(400,'Invalid status'),changed:false};
       const answers=req.body.answers??old.answers;
       const assignment=find(db,'reviewAssignments',old.reviewAssignmentId);
+      if(!assignment||assignment.status==='cancelled')return {...fail(409,'Assignment cancelled'),changed:false};
       const error=validateAnswers(answers,assignment.templateSnapshot.questions,old.respondentRole,status==='submitted');if(error)return {...fail(400,error),changed:false};
       Object.assign(old,{answers,status,updatedAt:now(),submittedAt:status==='submitted'?now():null});
       statusForResponses(db,assignment);return {entity:old};
@@ -182,7 +231,7 @@ export function domainRouter(store) {
       if(!template||template.formType!=='peer_feedback'||template.status!=='active')return {...fail(400,'Select an active peer_feedback template'),changed:false};
       if(!isEmployee(db,respondentId)||[assignment.revieweeId,assignment.managerId].includes(respondentId))return {...fail(400,'Select another employee as peer'),changed:false};
       if(!validateDueDate(dueDate))return {...fail(400,'Invalid dueDate'),changed:false};
-      if(db.feedbackRequests.some(f=>f.reviewAssignmentId===reviewAssignmentId&&f.respondentId===respondentId))return {...fail(409,'Peer already requested for this review'),changed:false};
+      if(db.feedbackRequests.some(f=>f.reviewAssignmentId===reviewAssignmentId&&f.respondentId===respondentId&&f.status!=='cancelled'))return {...fail(409,'Peer already requested for this review'),changed:false};
       const entity={id:newId(),reviewAssignmentId,feedbackTemplateId,feedbackTemplateSnapshot:templateSnapshot(template),requestedById:user.id,respondentId,status:'pending',requestedAt:now(),...(dueDate?{dueDate}:{}),completedAt:null};
       db.feedbackRequests.push(entity);
       statusForResponses(db,assignment);
@@ -233,6 +282,9 @@ export function domainRouter(store) {
       const status=req.body.status??old.status;
       if(!['draft','in_progress','submitted'].includes(status))return {...fail(400,'Invalid status'),changed:false};
       const request=find(db,'feedbackRequests',old.feedbackRequestId);
+      if(!request||!['pending','in_progress'].includes(request.status))return {...fail(409,'Feedback request is no longer active'),changed:false};
+      const assignment=find(db,'reviewAssignments',request.reviewAssignmentId);
+      if(!assignment||assignment.status==='cancelled')return {...fail(409,'Assignment cancelled'),changed:false};
       const answers=req.body.answers??old.answers;
       const error=validateAnswers(answers,request.feedbackTemplateSnapshot.questions,'peer',status==='submitted');if(error)return {...fail(400,error),changed:false};
       Object.assign(old,{answers,status,updatedAt:now(),submittedAt:status==='submitted'?now():null});

@@ -1,5 +1,5 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { FormTemplateService } from '../../../../core/services/form-template-service';
 
@@ -17,7 +17,17 @@ type TemplateUsage = Record<string, {
 })
 export class FormTemplateListComponent implements OnInit {
   private readonly service = inject(FormTemplateService);
+  private readonly route = inject(ActivatedRoute);
+  readonly archivedView = this.route.snapshot.data['archivedView'] === true;
   readonly templates = this.service.templates;
+  readonly visibleTemplates = computed(() =>
+    this.templates().filter((template) =>
+      this.archivedView ? template.status === 'archived' : template.status !== 'archived',
+    ),
+  );
+  readonly archivedCount = computed(() =>
+    this.templates().filter((template) => template.status === 'archived').length,
+  );
   readonly loadError = this.service.loadError;
   readonly usage = signal<TemplateUsage>({});
   readonly usageLoaded = signal(false);
@@ -72,6 +82,19 @@ export class FormTemplateListComponent implements OnInit {
       next: () => this.successMessage.set('Template archived.'),
       error: (error) => this.handleError(error, 'Could not archive template.'),
     });
+  }
+
+  restoreTemplate(id: string): void {
+    if (this.busyId()) return;
+    this.busyId.set(id);
+    this.actionError.set('');
+    this.successMessage.set('');
+    this.service.updateTemplate(id, { status: 'draft' })
+      .pipe(finalize(() => this.busyId.set(null)))
+      .subscribe({
+        next: () => this.successMessage.set('Template restored as draft.'),
+        error: (error) => this.handleError(error, 'Could not restore template.'),
+      });
   }
 
   deleteTemplate(id: string, name: string): void {
